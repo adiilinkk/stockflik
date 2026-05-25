@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Legal — Stockflik</title>
+<meta name="description" content="Stockflik legal pages — Privacy Policy, Terms of Service, Refund Policy, and SEBI Disclaimer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23E8A830'/><text y='.9em' font-size='70' x='15'>⬡</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#07090F;--bg2:#0B0E18;--bg3:#0F1320;
+  --sur:rgba(255,255,255,0.04);--sur2:rgba(255,255,255,0.07);
+  --b:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.13);
+  --gold:#E8A830;--gold2:#F5C842;
+  --gr:232,168,48;
+  --text:#EEF0F8;--t2:#8892A4;--t3:#3D4557;
+  --green:#22C55E;--red:#F87171;
+}
+html{scroll-behavior:smooth;scroll-padding-top:80px;}
+body{font-family:'Fraunces',serif;background:var(--bg);color:var(--text);line-height:1.7;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.4;}
+
+nav{position:sticky;top:0;z-index:1000;background:rgba(7,9,15,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--b);}
+.nav-inner{max-width:1100px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);}
+.logo-mark{width:34px;height:34px;background:var(--gold);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#000;}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-.5px;}
+.nav-back{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);text-decoration:none;padding:8px 14px;border:1px solid var(--b2);border-radius:8px;transition:all .2s;}
+.nav-back:hover{color:var(--gold);border-color:var(--gold);}
+
+.wrap{max-width:880px;margin:0 auto;padding:60px 32px 80px;}
+.eyebrow{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;}
+h1.page-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(36px,5vw,52px);letter-spacing:-1.5px;line-height:1.05;margin-bottom:18px;}
+.page-sub{font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);margin-bottom:50px;}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:60px;padding:18px;background:var(--sur);border:1px solid var(--b);border-radius:14px;}
+.toc a{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);text-decoration:none;padding:7px 14px;border:1px solid var(--b);border-radius:8px;background:var(--bg2);transition:all .2s;}
+.toc a:hover{color:var(--gold);border-color:var(--gold);}
+
+section.legal{margin-bottom:64px;scroll-margin-top:80px;}
+section.legal h2{font-family:'Syne',sans-serif;font-weight:800;font-size:32px;letter-spacing:-1px;color:var(--gold);margin-bottom:6px;}
+section.legal .meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:22px;}
+section.legal h3{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin:28px 0 10px;color:var(--text);}
+section.legal p, section.legal li{font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);line-height:1.85;}
+section.legal p{margin-bottom:14px;}
+section.legal ul{padding-left:22px;margin-bottom:14px;}
+section.legal li{margin-bottom:6px;}
+section.legal strong{color:var(--text);font-weight:500;}
+section.legal a{color:var(--gold);text-decoration:none;}
+section.legal a:hover{text-decoration:underline;}
+.callout{background:rgba(var(--gr),.06);border:1px solid rgba(var(--gr),.2);border-left:3px solid var(--gold);border-radius:10px;padding:16px 20px;margin:18px 0;font-family:'DM Mono',monospace;font-size:12px;color:var(--text);}
+.warn{background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.2);border-left:3px solid var(--red);}
+
+footer{border-top:1px solid var(--b);padding:32px;text-align:center;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);}
+footer a{color:var(--t2);text-decoration:none;}
+footer a:hover{color:var(--gold);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="/stockflik-public.html" class="logo">
+      <div class="logo-mark">⬡</div>
+      <span class="logo-name">Stockflik</span>
+    </a>
+    <a href="/stockflik-public.html" class="nav-back">← Back to site</a>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="eyebrow">Legal</div>
+  <h1 class="page-title">Policies &amp; <em style="color:var(--gold);font-family:'Fraunces',serif;font-style:italic;">disclosures</em></h1>
+  <div class="page-sub">Last updated: 24 May 2026</div>
+
+  <div class="toc">
+    <a href="#privacy">Privacy Policy</a>
+    <a href="#terms">Terms of Service</a>
+    <a href="#refund">Refund Policy</a>
+    <a href="#disclaimer">SEBI Disclaimer</a>
+  </div>
+
+  <!-- PRIVACY -->
+  <section class="legal" id="privacy">
+    <h2>Privacy Policy</h2>
+    <div class="meta">Section 01</div>
+
+    <h3>What data we collect</h3>
+    <p>When you sign up for Stockflik, we collect:</p>
+    <ul>
+      <li><strong>Phone number</strong> — used to deliver your daily WhatsApp brief.</li>
+      <li><strong>Email address</strong> — used for account access, password resets, and billing receipts.</li>
+      <li><strong>Name</strong> (optional) — used to address you in messages.</li>
+    </ul>
+
+    <h3>How we use it</h3>
+    <p>Your data is used only to operate the Stockflik service:</p>
+    <ul>
+      <li>To send your daily pre-market WhatsApp brief.</li>
+      <li>To send service notifications (delivery status, subscription updates).</li>
+      <li>To allow you to sign in and manage your subscription.</li>
+    </ul>
+
+    <div class="callout"><strong>We never sell your data.</strong> We do not share, rent, or trade your personal information with third parties for marketing purposes. Ever.</div>
+
+    <h3>How to delete your account</h3>
+    <p>To delete your account and all associated data, email <a href="mailto:hello@stockflik.com">hello@stockflik.com</a> from the email address tied to your account. We will permanently delete your data within 7 working days.</p>
+
+    <h3>Payments</h3>
+    <p>Payments are processed by <strong>Razorpay</strong>. We never see, store, or have access to your card or bank details. Razorpay's privacy policy applies to all payment data — see <a href="https://razorpay.com/privacy/" target="_blank" rel="noopener">razorpay.com/privacy</a>.</p>
+
+    <h3>Cookies &amp; analytics</h3>
+    <p>We use minimal local storage to keep you signed in. We do not use third-party advertising or tracking cookies.</p>
+  </section>
+
+  <!-- TERMS -->
+  <section class="legal" id="terms">
+    <h2>Terms of Service</h2>
+    <div class="meta">Section 02</div>
+
+    <h3>Service description</h3>
+    <p>Stockflik is a daily pre-market intelligence service delivered to WhatsApp. We use AI to summarise global markets, Nifty levels, FII/DII flows, and sector cues, sent at approximately 8:15 AM IST on each Indian trading day.</p>
+
+    <h3>Subscription terms</h3>
+    <ul>
+      <li><strong>Annual plan:</strong> ₹1,200/year, billed once per year. Includes a 10-day free trial; you will not be charged during the trial period.</li>
+      <li><strong>Monthly plan:</strong> ₹149/month, billed monthly. Cancel anytime.</li>
+      <li>Subscriptions renew automatically until you cancel.</li>
+      <li>You can cancel anytime at <a href="https://stockflik.com/stockflik-portal.html">stockflik.com/account</a>.</li>
+    </ul>
+
+    <h3>Refund policy</h3>
+    <p>We offer a full refund within <strong>7 days of payment</strong>. See the Refund Policy section below for details.</p>
+
+    <h3>Not SEBI registered</h3>
+    <div class="callout warn"><strong>Stockflik is not registered with SEBI (Securities and Exchange Board of India).</strong> We are not a research analyst, investment adviser, or stockbroker. Nothing we send constitutes financial, investment, or trading advice.</div>
+
+    <h3>Educational content only</h3>
+    <p>All content delivered through Stockflik — including market summaries, levels, sector mentions, and AI-generated commentary — is for <strong>educational and informational purposes only</strong>. Past performance and prior summaries do not guarantee future results. You are solely responsible for your investment decisions. Please consult a SEBI-registered investment adviser before making any trades or investments.</p>
+
+    <h3>Acceptable use</h3>
+    <p>You may not redistribute, resell, scrape, or republish Stockflik content without our written permission. You may not attempt to bypass our paywall, abuse the free tier, or interfere with the service.</p>
+
+    <h3>Contact</h3>
+    <p>For any terms-related questions, email <a href="mailto:hello@stockflik.com">hello@stockflik.com</a>.</p>
+  </section>
+
+  <!-- REFUND -->
+  <section class="legal" id="refund">
+    <h2>Refund Policy</h2>
+    <div class="meta">Section 03</div>
+
+    <h3>7-day refund window</h3>
+    <p>We offer a <strong>full refund within 7 days of payment</strong>, no questions asked. If Stockflik isn't a fit, just email us within 7 days of being charged and we will refund the full amount.</p>
+
+    <h3>After 7 days</h3>
+    <p>No refunds are issued after 7 days from the payment date. However, you can cancel your subscription anytime to prevent future renewals.</p>
+
+    <h3>Trial period</h3>
+    <p>You will not be charged during the 10-day free trial. If you cancel before the trial ends, you owe nothing.</p>
+
+    <h3>How to request a refund</h3>
+    <p>Email <a href="mailto:hello@stockflik.com">hello@stockflik.com</a> from the email address associated with your account. Include your payment reference and the date of payment. Approved refunds are processed back to the original payment method within 5–7 working days by Razorpay.</p>
+  </section>
+
+  <!-- DISCLAIMER -->
+  <section class="legal" id="disclaimer">
+    <h2>SEBI Disclaimer</h2>
+    <div class="meta">Section 04</div>
+
+    <div class="callout warn">
+      <strong>Stockflik is not registered with the Securities and Exchange Board of India (SEBI).</strong> We are not a SEBI-registered Research Analyst, Investment Adviser, Portfolio Manager, or Stockbroker.
+    </div>
+
+    <p>All content delivered by Stockflik — including pre-market summaries, market levels, sector commentary, FII/DII flow snapshots, and AI-generated insights — is provided strictly for <strong>educational and informational purposes</strong>. It does not constitute investment advice, financial advice, trading advice, or any other sort of advice.</p>
+
+    <p>Investing in equities, derivatives, and other market instruments involves <strong>substantial risk</strong>, including the potential loss of principal. Past performance of any indicator, level, or summary is not indicative of future results.</p>
+
+    <p>You should always:</p>
+    <ul>
+      <li>Conduct your own research before making any investment decision.</li>
+      <li>Consult a SEBI-registered investment adviser if you need personalised advice.</li>
+      <li>Read the offer documents carefully before investing.</li>
+      <li>Only invest what you can afford to lose.</li>
+    </ul>
+
+    <p>Stockflik, PI Innovate, its founders, employees, and affiliates accept no liability for any loss or damage arising from reliance on any content delivered through the service.</p>
+  </section>
+
+</div>
+
+<footer>
+  © 2026 Stockflik by PI Innovate · <a href="mailto:hello@stockflik.com">hello@stockflik.com</a> · <a href="/stockflik-public.html">Home</a>
+</footer>
+
+</body>
+</html>

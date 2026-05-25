@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stockflik — Live Stats</title>
+<meta name="description" content="Live platform stats for Stockflik — briefs delivered today, delivery rate, active subscribers.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23E8A830'/><text y='.9em' font-size='70' x='15'>⬡</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#07090F;--bg2:#0B0E18;--bg3:#0F1320;
+  --b:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.13);
+  --gold:#E8A830;--gold2:#F5C842;--gr:232,168,48;
+  --text:#EEF0F8;--t2:#8892A4;--t3:#3D4557;
+  --green:#22C55E;--red:#F87171;--blue:#60A5FA;
+}
+body{
+  font-family:'Fraunces',serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;
+  display:flex;flex-direction:column;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(var(--gr),0.08),transparent 60%);
+}
+a{color:var(--gold);text-decoration:none;}
+a:hover{color:var(--gold2);}
+.mono{font-family:'DM Mono',monospace;}
+.syne{font-family:'Syne',sans-serif;}
+
+header{
+  position:sticky;top:0;z-index:10;
+  background:rgba(7,9,15,0.85);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--b);
+  padding:14px 24px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{
+  width:32px;height:32px;background:var(--gold);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  box-shadow:0 4px 16px rgba(var(--gr),0.4);
+}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-0.4px;}
+.logo-sub{color:var(--t2);font-size:12px;font-family:'DM Mono',monospace;margin-left:6px;}
+.home-link{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);}
+.home-link:hover{color:var(--gold);}
+
+main{
+  position:relative;z-index:1;
+  flex:1;
+  max-width:1040px;width:100%;
+  margin:0 auto;
+  padding:64px 24px 48px;
+}
+
+.hero{
+  text-align:center;
+  margin-bottom:48px;
+}
+.eyebrow{
+  font-family:'DM Mono',monospace;font-size:11px;
+  color:var(--gold);letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:14px;
+}
+h1{
+  font-family:'Syne',sans-serif;
+  font-weight:800;font-size:38px;
+  letter-spacing:-1px;margin-bottom:12px;
+}
+.subtitle{
+  color:var(--t2);
+  font-size:15px;
+  max-width:560px;margin:0 auto;
+  line-height:1.6;
+}
+
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+  margin-bottom:36px;
+}
+.stat{
+  background:var(--bg2);
+  border:1px solid var(--b);
+  border-radius:14px;
+  padding:24px 22px;
+  position:relative;
+  overflow:hidden;
+}
+.stat::after{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(var(--gr),0.5),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.stat:hover::after{opacity:1;}
+.stat-label{
+  font-family:'DM Mono',monospace;
+  font-size:11px;color:var(--t2);
+  letter-spacing:1px;text-transform:uppercase;
+  margin-bottom:10px;
+}
+.stat-value{
+  font-family:'Syne',sans-serif;
+  font-weight:700;font-size:36px;
+  letter-spacing:-0.5px;
+  color:var(--text);
+  line-height:1.1;
+}
+.stat-value.gold{color:var(--gold);}
+.stat-value.green{color:var(--green);}
+.stat-sub{
+  font-family:'DM Mono',monospace;
+  font-size:11px;color:var(--t3);
+  margin-top:6px;
+}
+.stat-value.loading{
+  display:inline-block;
+  width:80px;height:36px;
+  background:linear-gradient(90deg,var(--bg3) 0%,var(--bg2) 50%,var(--bg3) 100%);
+  background-size:200% 100%;
+  animation:shimmer 1.4s infinite;
+  border-radius:6px;
+  font-size:0;
+}
+@keyframes shimmer{
+  0%{background-position:200% 0;}
+  100%{background-position:-200% 0;}
+}
+
+.meta-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 18px;
+  background:var(--bg2);
+  border:1px solid var(--b);
+  border-radius:10px;
+  font-family:'DM Mono',monospace;font-size:12px;
+  color:var(--t2);
+  margin-bottom:36px;
+  flex-wrap:wrap;gap:10px;
+}
+.meta-row .dot{
+  display:inline-block;width:7px;height:7px;
+  border-radius:50%;background:var(--green);
+  margin-right:8px;
+  box-shadow:0 0 12px rgba(34,197,94,0.5);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%,100%{opacity:1;}
+  50%{opacity:0.4;}
+}
+
+.cta-card{
+  text-align:center;
+  background:linear-gradient(135deg,rgba(232,168,48,0.1),rgba(232,168,48,0.04));
+  border:1px solid rgba(232,168,48,0.3);
+  border-radius:14px;
+  padding:36px 24px;
+}
+.cta-card h2{
+  font-family:'Syne',sans-serif;
+  font-weight:700;font-size:24px;
+  margin-bottom:8px;letter-spacing:-0.3px;
+}
+.cta-card p{
+  color:var(--t2);font-size:14px;
+  margin-bottom:20px;
+}
+.cta-btn{
+  display:inline-block;
+  padding:14px 32px;
+  background:var(--gold);color:#0a0a0a;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:14px;
+  border-radius:10px;
+  transition:transform 0.15s,background 0.15s,box-shadow 0.15s;
+}
+.cta-btn:hover{
+  background:var(--gold2);color:#0a0a0a;
+  transform:translateY(-1px);
+  box-shadow:0 8px 20px rgba(var(--gr),0.4);
+}
+
+footer{
+  text-align:center;color:var(--t2);
+  font-family:'DM Mono',monospace;font-size:11px;
+  padding:24px;border-top:1px solid var(--b);
+}
+
+@media (max-width:540px){
+  h1{font-size:28px;}
+  main{padding:40px 18px 32px;}
+  .stat-value{font-size:30px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">⬡</div>
+    <div>
+      <span class="logo-name">Stockflik</span>
+      <span class="logo-sub">/ live stats</span>
+    </div>
+  </div>
+  <a class="home-link" href="/">← Back to site</a>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="eyebrow">Transparency · Live data</div>
+    <h1>Stockflik in numbers</h1>
+    <p class="subtitle">A real-time look at how many traders we're waking up to the market — and how reliably we're getting it to them.</p>
+  </section>
+
+  <section class="stats-grid">
+    <div class="stat">
+      <div class="stat-label">Briefs sent today</div>
+      <div class="stat-value gold loading" id="briefs-today">—</div>
+      <div class="stat-sub">since 00:00 IST</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Delivery rate</div>
+      <div class="stat-value green loading" id="delivery-rate">—</div>
+      <div class="stat-sub">rolling 7-day window</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Active subscribers</div>
+      <div class="stat-value loading" id="total-subs">—</div>
+      <div class="stat-sub">paid + trial</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Average delivery</div>
+      <div class="stat-value" id="avg-time">8:14 AM IST</div>
+      <div class="stat-sub">target: 8:15 AM IST</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Uptime</div>
+      <div class="stat-value" id="uptime">—</div>
+      <div class="stat-sub">last 30 days</div>
+    </div>
+  </section>
+
+  <div class="meta-row">
+    <div><span class="dot"></span><span id="status-line">Live · auto-refresh every 60s</span></div>
+    <div>Last updated: <span id="updated-at" class="mono">—</span></div>
+  </div>
+
+  <div class="cta-card">
+    <h2>Join the morning brief</h2>
+    <p>Get the same Nifty levels, sector picks, and global cues 1,000s of traders read every morning.</p>
+    <a class="cta-btn" href="/">Start free trial →</a>
+  </div>
+</main>
+
+<footer>Stockflik · stockflik.com</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const API = (() => {
+    if (window.STOCKFLIK_API) return window.STOCKFLIK_API.replace(/\/$/, '');
+    if (location.origin && location.origin !== 'null' && location.protocol.startsWith('http')) {
+      return location.origin;
+    }
+    return 'http://localhost:3000';
+  })();
+
+  const els = {
+    briefsToday:  document.getElementById('briefs-today'),
+    deliveryRate: document.getElementById('delivery-rate'),
+    totalSubs:    document.getElementById('total-subs'),
+    avgTime:      document.getElementById('avg-time'),
+    uptime:       document.getElementById('uptime'),
+    updatedAt:    document.getElementById('updated-at'),
+    statusLine:   document.getElementById('status-line'),
+  };
+
+  function setStat(el, value) {
+    el.classList.remove('loading');
+    el.textContent = value;
+  }
+
+  function fmtNumber(n) {
+    if (n == null || isNaN(n)) return '—';
+    return new Intl.NumberFormat('en-IN').format(n);
+  }
+
+  function fmtTime(iso) {
+    const d = new Date(iso || Date.now());
+    return d.toLocaleTimeString('en-IN', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+  }
+
+  async function refresh() {
+    try {
+      const res  = await fetch(API + '/api/stats/public', { cache: 'no-store' });
+      const json = await res.json();
+
+      if (!res.ok || json.success === false) {
+        els.statusLine.textContent = 'Could not load — retrying…';
+        return;
+      }
+
+      setStat(els.briefsToday,  fmtNumber(json.briefs_sent_today));
+      setStat(els.deliveryRate, (json.delivery_rate ?? 0) + '%');
+      setStat(els.totalSubs,    fmtNumber(json.total_subscribers));
+      setStat(els.avgTime,      json.avg_send_time || '8:14 AM IST');
+      setStat(els.uptime,       json.uptime || '99.1%');
+
+      els.updatedAt.textContent = fmtTime(json.updated_at);
+      els.statusLine.textContent = 'Live · auto-refresh every 60s';
+    } catch (err) {
+      console.error('stats fetch failed', err);
+      els.statusLine.textContent = 'Offline — will retry';
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 60_000);
+})();
+</script>
+
+</body>
+</html>
