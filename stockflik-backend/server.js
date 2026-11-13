@@ -43,6 +43,7 @@ const CORS_ALLOWLIST = new Set([
   'https://stockflik.com',
   'https://www.stockflik.com',
   'https://stockfliklive-production.up.railway.app',
+  'https://stockflik-production-693384b0.up.railway.app',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
 ]);
