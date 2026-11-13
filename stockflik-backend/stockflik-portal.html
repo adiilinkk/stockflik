@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stockflik — Account</title>
+<meta name="description" content="Manage your Stockflik subscription, view recent briefs, and update your account.">
+<link rel="icon" type="image/png" href="logo_f.png">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,700&display=swap" rel="stylesheet">
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#07090F;--bg2:#0B0E18;--bg3:#0F1320;
+  --sur:rgba(255,255,255,0.04);--sur2:rgba(255,255,255,0.07);
+  --b:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.13);
+  --gold:#E8A830;--gold2:#F5C842;
+  --gr:232,168,48;
+  --text:#EEF0F8;--t2:#8892A4;--t3:#3D4557;
+  --green:#22C55E;--red:#F87171;--blue:#60A5FA;
+}
+html,body{height:100%;}
+body{
+  font-family:'Fraunces',serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(var(--gr),0.08),transparent 60%);
+}
+a{color:var(--gold);text-decoration:none;}
+a:hover{color:var(--gold2);}
+button{font-family:inherit;cursor:pointer;}
+input{font-family:inherit;}
+.mono{font-family:'DM Mono',monospace;}
+.syne{font-family:'Syne',sans-serif;}
+
+/* ── Header ── */
+header{
+  position:sticky;top:0;z-index:10;
+  background:rgba(7,9,15,0.85);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--b);
+  padding:14px 24px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{
+  height:45px;width:auto;background:transparent;
+  display:block;flex-shrink:0;
+}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-0.4px;}
+.logo-sub{color:var(--t2);font-size:12px;font-family:'DM Mono',monospace;margin-left:6px;}
+.btn-logout{
+  padding:7px 14px;background:transparent;color:var(--t2);
+  border:1px solid var(--b2);border-radius:8px;font-size:12px;
+  font-family:'DM Mono',monospace;
+}
+.btn-logout:hover{color:var(--text);border-color:var(--gold);}
+
+main{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:32px 24px 64px;}
+
+/* ── Cards ── */
+.card{
+  background:var(--bg2);
+  border:1px solid var(--b);
+  border-radius:14px;
+  padding:24px;
+  margin-bottom:20px;
+}
+.card h2{
+  font-family:'Syne',sans-serif;
+  font-weight:700;font-size:18px;
+  margin-bottom:14px;letter-spacing:-0.2px;
+}
+.card .sub{color:var(--t2);font-size:13px;font-family:'DM Mono',monospace;margin-bottom:18px;}
+
+/* ── Login screen ── */
+.login-wrap{
+  min-height:calc(100vh - 70px);
+  display:flex;align-items:center;justify-content:center;
+  padding:32px 20px;
+}
+.login-box{
+  width:100%;max-width:420px;
+  background:var(--bg2);
+  border:1px solid var(--b);
+  border-radius:18px;
+  padding:36px 28px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.4);
+}
+.login-box h1{
+  font-family:'Syne',sans-serif;
+  font-weight:800;font-size:24px;
+  text-align:center;margin-bottom:6px;letter-spacing:-0.5px;
+}
+.login-box .tagline{color:var(--t2);font-family:'DM Mono',monospace;font-size:12px;text-align:center;margin-bottom:26px;}
+.field{margin-bottom:18px;}
+.field label{display:block;font-family:'DM Mono',monospace;font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;}
+.phone-input{
+  display:flex;align-items:stretch;
+  background:var(--bg3);border:1px solid var(--b2);border-radius:10px;overflow:hidden;
+}
+.phone-input .prefix{
+  padding:0 14px;display:flex;align-items:center;
+  font-family:'DM Mono',monospace;font-size:14px;color:var(--gold);
+  border-right:1px solid var(--b2);background:rgba(0,0,0,0.2);
+}
+.phone-input input{
+  flex:1;padding:14px 12px;background:transparent;color:var(--text);
+  border:none;outline:none;font-size:15px;font-family:'DM Mono',monospace;
+}
+.text-input{
+  width:100%;padding:13px 14px;background:var(--bg3);
+  color:var(--text);border:1px solid var(--b2);border-radius:10px;
+  font-size:14px;outline:none;
+}
+.text-input:focus{border-color:var(--gold);}
+.otp-row{display:flex;gap:8px;justify-content:space-between;}
+.otp-row input{
+  flex:1;width:48px;height:54px;text-align:center;
+  background:var(--bg3);color:var(--text);
+  border:1px solid var(--b2);border-radius:10px;
+  font-size:22px;font-family:'DM Mono',monospace;outline:none;
+}
+.otp-row input:focus{border-color:var(--gold);}
+.btn{
+  width:100%;padding:14px;background:var(--gold);color:#0a0a0a;
+  border:none;border-radius:10px;font-family:'Syne',sans-serif;
+  font-weight:700;font-size:14px;letter-spacing:0.3px;
+  transition:transform 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.btn:hover:not(:disabled){background:var(--gold2);transform:translateY(-1px);box-shadow:0 8px 20px rgba(var(--gr),0.35);}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.btn-ghost{
+  width:100%;padding:12px;background:transparent;color:var(--text);
+  border:1px solid var(--b2);border-radius:10px;font-size:13px;font-family:'DM Mono',monospace;
+}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+.btn-danger{background:transparent;color:var(--red);border:1px solid rgba(248,113,113,0.4);}
+.btn-danger:hover{background:rgba(248,113,113,0.1);}
+
+.msg{margin-top:12px;font-size:13px;font-family:'DM Mono',monospace;min-height:18px;}
+.msg.err{color:var(--red);}
+.msg.ok{color:var(--green);}
+.hidden{display:none !important;}
+
+/* ── Dashboard layout ── */
+.greet{
+  font-family:'Syne',sans-serif;
+  font-weight:700;font-size:26px;
+  margin-bottom:24px;letter-spacing:-0.4px;
+}
+.badge{
+  display:inline-block;padding:6px 14px;border-radius:999px;
+  font-family:'DM Mono',monospace;font-size:11px;
+  letter-spacing:0.8px;text-transform:uppercase;font-weight:500;
+}
+.badge.trial{background:rgba(96,165,250,0.12);color:var(--blue);border:1px solid rgba(96,165,250,0.4);}
+.badge.paid {background:rgba(34,197,94,0.12);color:var(--green);border:1px solid rgba(34,197,94,0.4);}
+.badge.free {background:rgba(255,255,255,0.06);color:var(--t2);border:1px solid var(--b2);}
+.badge.paused{background:rgba(248,113,113,0.12);color:var(--red);border:1px solid rgba(248,113,113,0.4);}
+.badge.new{background:rgba(232,168,48,0.12);color:var(--gold);border:1px solid rgba(232,168,48,0.4);}
+
+.status-row{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:16px;flex-wrap:wrap;margin-bottom:10px;
+}
+.status-detail{color:var(--t2);font-family:'DM Mono',monospace;font-size:13px;margin-top:6px;}
+
+.upgrade-card{
+  background:linear-gradient(135deg,rgba(232,168,48,0.12),rgba(232,168,48,0.04));
+  border:1px solid rgba(232,168,48,0.3);
+}
+.unlock-list{margin:16px 0 18px;padding:0;list-style:none;}
+.unlock-list li{
+  display:flex;align-items:flex-start;gap:10px;
+  margin-bottom:8px;font-size:14px;color:var(--text);
+}
+.unlock-list li::before{content:'✓';color:var(--gold);font-weight:700;}
+
+.brief-item{
+  border-top:1px solid var(--b);
+  padding:14px 0;
+}
+.brief-item:first-child{border-top:none;padding-top:0;}
+.brief-head{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);
+  margin-bottom:6px;cursor:pointer;
+}
+.brief-preview{
+  color:var(--text);font-size:14px;line-height:1.55;
+  max-height:60px;overflow:hidden;position:relative;
+  white-space:pre-wrap;
+}
+.brief-preview.open{max-height:none;}
+.brief-toggle{color:var(--gold);font-size:12px;margin-top:6px;display:inline-block;}
+
+.payments-table{
+  width:100%;border-collapse:collapse;
+  font-family:'DM Mono',monospace;font-size:12px;
+}
+.payments-table th{
+  text-align:left;padding:10px 8px;color:var(--t2);
+  font-weight:500;border-bottom:1px solid var(--b2);
+  text-transform:uppercase;letter-spacing:0.4px;font-size:10px;
+}
+.payments-table td{padding:12px 8px;border-bottom:1px solid var(--b);}
+.payments-table tr:last-child td{border-bottom:none;}
+
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media (max-width:540px){.row-2{grid-template-columns:1fr;}}
+
+.danger-zone{display:flex;gap:10px;flex-wrap:wrap;}
+.danger-zone .btn-ghost{flex:1;min-width:140px;width:auto;}
+
+.empty{color:var(--t2);font-family:'DM Mono',monospace;font-size:13px;text-align:center;padding:18px 0;}
+
+footer{
+  text-align:center;color:var(--t2);
+  font-family:'DM Mono',monospace;font-size:11px;
+  padding:24px;border-top:1px solid var(--b);
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img class="logo-mark" src="logo_f.png" alt="Stockflik">
+    <div>
+      <span class="logo-name">Stockflik</span>
+      <span class="logo-sub">/ account</span>
+    </div>
+  </div>
+  <button id="btn-logout" class="btn-logout hidden" type="button">Sign out</button>
+</header>
+
+<!-- ── Login screen ──────────────────────────────────────────────────────── -->
+<section id="login" class="login-wrap">
+  <div class="login-box">
+    <h1>Welcome back</h1>
+    <div class="tagline">Sign in to manage your subscription</div>
+
+    <div class="field">
+      <label for="li-ident">Phone or Email</label>
+      <input id="li-ident" class="text-input" type="text" placeholder="9XXXXXXXXX or you@example.com" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="li-pass">Password</label>
+      <input id="li-pass" class="text-input" type="password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <button id="btn-login" class="btn" type="button">Sign in →</button>
+    <div id="login-msg" class="msg"></div>
+    <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:18px;">
+      Don't have an account?
+      <a href="/stockflik-public.html" style="color:var(--gold);">Sign up here</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Dashboard ─────────────────────────────────────────────────────────── -->
+<main id="dashboard" class="hidden">
+  <h1 class="greet" id="greet">Good morning 👋</h1>
+
+  <!-- Status card -->
+  <div class="card">
+    <div class="status-row">
+      <h2>Subscription</h2>
+      <span id="status-badge" class="badge free">FREE</span>
+    </div>
+    <div id="status-detail" class="status-detail">Loading…</div>
+  </div>
+
+  <!-- Upgrade card (free/trial only) -->
+  <div id="upgrade-card" class="card upgrade-card hidden">
+    <h2>Unlock full intelligence</h2>
+    <ul class="unlock-list">
+      <li>Daily pre-market brief — every weekday at 8:15 AM IST</li>
+      <li>Exact Nifty support / resistance levels</li>
+      <li>Stocks &amp; sectors in play, with action guidance</li>
+      <li>Global cues with context, not just numbers</li>
+      <li>Cancel anytime — first 10 days free</li>
+    </ul>
+    <button id="btn-upgrade" class="btn" type="button">Upgrade Now · ₹1,200/year</button>
+    <div id="upgrade-msg" class="msg"></div>
+  </div>
+
+  <!-- Recent briefs -->
+  <div class="card">
+    <h2>Recent briefs</h2>
+    <div id="briefs-list">
+      <div class="empty">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Subscription management -->
+  <div class="card">
+    <h2>Manage subscription</h2>
+    <div class="sub">Pause or cancel anytime. Your access continues until the end of the current cycle.</div>
+    <div class="danger-zone">
+      <button id="btn-pause"  class="btn-ghost" type="button">Pause subscription</button>
+      <button id="btn-cancel" class="btn-ghost btn-danger" type="button">Cancel subscription</button>
+    </div>
+    <div id="manage-msg" class="msg"></div>
+  </div>
+
+  <!-- Payment history -->
+  <div class="card">
+    <h2>Payment history</h2>
+    <div id="payments-wrap">
+      <div class="empty">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Profile -->
+  <div class="card">
+    <h2>Profile</h2>
+    <div class="row-2">
+      <div class="field">
+        <label>Name</label>
+        <input id="profile-name" class="text-input" type="text" maxlength="80" placeholder="Your name" />
+      </div>
+      <div class="field">
+        <label>Email (optional)</label>
+        <input id="profile-email" class="text-input" type="email" placeholder="you@example.com" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Phone (read-only)</label>
+      <input id="profile-phone" class="text-input" type="text" readonly />
+    </div>
+    <button id="btn-profile-save" class="btn" type="button">Save profile</button>
+    <div id="profile-msg" class="msg"></div>
+  </div>
+</main>
+
+<footer>Stockflik · stockflik.com · Need help? Reply HELP on WhatsApp</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Config + helpers
+  // ─────────────────────────────────────────────────────────────────────────
+  const API = (() => {
+    // When served from the same host as the API, use relative paths.
+    // Otherwise default to localhost dev backend; override at runtime by
+    // setting window.STOCKFLIK_API before this script loads.
+    if (window.STOCKFLIK_API) return window.STOCKFLIK_API.replace(/\/$/, '');
+    if (location.origin && location.origin !== 'null' && location.protocol.startsWith('http')) {
+      return location.origin;
+    }
+    return 'http://localhost:3000';
+  })();
+
+  const TOKEN_KEY  = 'stockflik_token';
+  const $          = (sel) => document.querySelector(sel);
+  const $$         = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function getToken() { return localStorage.getItem(TOKEN_KEY); }
+  function setToken(t){ localStorage.setItem(TOKEN_KEY, t); }
+  function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
+
+  function setMsg(el, text, kind) {
+    el.textContent = text || '';
+    el.classList.remove('err', 'ok');
+    if (kind) el.classList.add(kind);
+  }
+
+  async function api(path, opts = {}) {
+    const headers = Object.assign(
+      { 'Content-Type': 'application/json' },
+      opts.headers || {}
+    );
+    const token = getToken();
+    if (token && !opts.skipAuth) headers['Authorization'] = token;
+
+    const init = {
+      method:  opts.method  || 'GET',
+      headers,
+    };
+    if (opts.body != null) init.body = JSON.stringify(opts.body);
+
+    let res, json;
+    try {
+      res  = await fetch(API + path, init);
+      json = await res.json().catch(() => ({}));
+    } catch (err) {
+      return { ok: false, status: 0, data: { error: err.message } };
+    }
+    return { ok: res.ok, status: res.status, data: json };
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleString('en-IN', {
+      day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function daysBetween(future) {
+    if (!future) return null;
+    const ms = new Date(future).getTime() - Date.now();
+    return Math.ceil(ms / (24 * 60 * 60 * 1000));
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function greetingFor(name) {
+    const hr = new Date().getHours();
+    const part = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    return `${part}${name ? ', ' + name : ''} 👋`;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Login flow (password)
+  // ─────────────────────────────────────────────────────────────────────────
+  const identInput = $('#li-ident');
+  const passInput  = $('#li-pass');
+  const btnLogin   = $('#btn-login');
+  const loginMsg   = $('#login-msg');
+
+  async function doLogin() {
+    const raw  = identInput.value.trim();
+    const pass = passInput.value;
+    if (!raw)  { setMsg(loginMsg, 'Enter phone or email', 'err'); return; }
+    if (!pass) { setMsg(loginMsg, 'Enter your password',  'err'); return; }
+
+    btnLogin.disabled = true;
+    setMsg(loginMsg, 'Signing in…');
+
+    const { ok, data } = await api('/api/auth/login', {
+      method: 'POST', body: { identifier: raw, password: pass }, skipAuth: true,
+    });
+
+    btnLogin.disabled = false;
+
+    if (!ok || !data.success) {
+      setMsg(loginMsg, data.error || 'Invalid credentials', 'err');
+      return;
+    }
+    setToken(data.token);
+    setMsg(loginMsg, '');
+    passInput.value = '';
+    showDashboard(data.subscriber);
+  }
+
+  btnLogin.addEventListener('click', doLogin);
+  identInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+  passInput.addEventListener('keydown',  (e) => { if (e.key === 'Enter') doLogin(); });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Dashboard render
+  // ─────────────────────────────────────────────────────────────────────────
+  const dashboard      = $('#dashboard');
+  const loginSection   = $('#login');
+  const btnLogout      = $('#btn-logout');
+  const greetEl        = $('#greet');
+  const statusBadge    = $('#status-badge');
+  const statusDetail   = $('#status-detail');
+  const upgradeCard    = $('#upgrade-card');
+  const btnUpgrade     = $('#btn-upgrade');
+  const upgradeMsg     = $('#upgrade-msg');
+  const briefsList     = $('#briefs-list');
+  const paymentsWrap   = $('#payments-wrap');
+  const btnPause       = $('#btn-pause');
+  const btnCancel      = $('#btn-cancel');
+  const manageMsg      = $('#manage-msg');
+  const profileName    = $('#profile-name');
+  const profileEmail   = $('#profile-email');
+  const profilePhone   = $('#profile-phone');
+  const btnSaveProfile = $('#btn-profile-save');
+  const profileMsg     = $('#profile-msg');
+
+  let currentSubscriber = null;
+
+  function renderStatus(s) {
+    const status = (s.status || 'free').toLowerCase();
+    statusBadge.className = 'badge ' + status;
+    statusBadge.textContent =
+      status === 'paid'    ? 'ACTIVE' :
+      status === 'trial'   ? 'FREE TRIAL' :
+      status === 'paused'  ? 'PAUSED' :
+      status === 'new'     ? 'NEW' :
+                             'FREE';
+
+    let detail = '';
+    if (status === 'trial') {
+      const left = daysBetween(s.trial_ends_at);
+      if (left != null) {
+        detail = left > 0
+          ? `${left} day${left === 1 ? '' : 's'} remaining in free trial · trial ends ${formatDate(s.trial_ends_at)}`
+          : `Trial ended — your paid plan is about to kick in.`;
+      } else {
+        detail = 'Free trial active.';
+      }
+    } else if (status === 'paid') {
+      detail = `Active until ${formatDate(s.subscription_expires_at)} · Auto-renews ${formatDate(s.subscription_expires_at)}`;
+    } else if (status === 'free') {
+      detail = `${s.summary_count ?? 0}/10 free briefs used`;
+    } else if (status === 'paused') {
+      detail = 'Subscription paused. Resume any time below.';
+    } else {
+      detail = 'Welcome to Stockflik — start your free trial below.';
+    }
+    statusDetail.textContent = detail;
+
+    if (status === 'free' || status === 'trial' || status === 'new') {
+      upgradeCard.classList.remove('hidden');
+    } else {
+      upgradeCard.classList.add('hidden');
+    }
+  }
+
+  function renderBriefs(list) {
+    if (!Array.isArray(list) || list.length === 0) {
+      briefsList.innerHTML = '<div class="empty">No briefs yet. Your first one arrives tomorrow at 8:15 AM IST.</div>';
+      return;
+    }
+    briefsList.innerHTML = list.map((m, idx) => {
+      const head = `<div class="brief-head" data-idx="${idx}">
+        <span>${formatDateTime(m.sent_at)}</span>
+        <span>${m.status === 'sent' ? '✓ Delivered' : '✗ Failed'}</span>
+      </div>`;
+      const text = escapeHtml(m.message || '');
+      return `<div class="brief-item">
+        ${head}
+        <div class="brief-preview" data-idx="${idx}">${text}</div>
+        <span class="brief-toggle" data-idx="${idx}">View full</span>
+      </div>`;
+    }).join('');
+
+    briefsList.querySelectorAll('.brief-toggle').forEach((el) => {
+      el.addEventListener('click', () => {
+        const idx = el.getAttribute('data-idx');
+        const pv  = briefsList.querySelector(`.brief-preview[data-idx="${idx}"]`);
+        if (!pv) return;
+        const open = pv.classList.toggle('open');
+        el.textContent = open ? 'Hide' : 'View full';
+      });
+    });
+  }
+
+  function renderPayments(payments) {
+    if (!Array.isArray(payments) || payments.length === 0) {
+      paymentsWrap.innerHTML = '<div class="empty">No payments yet.</div>';
+      return;
+    }
+    const rows = payments.map((p) => {
+      const amt = p.amount ? `₹${(p.amount / 100).toFixed(2)}` : '—';
+      const statusClass =
+        p.status === 'captured' ? 'ok' :
+        p.status === 'failed'   ? 'err' : '';
+      return `<tr>
+        <td>${formatDate(p.created_at)}</td>
+        <td>${escapeHtml(p.event_type || p.status || '—')}</td>
+        <td>${amt}</td>
+        <td class="${statusClass}">${escapeHtml(p.status || '—')}</td>
+      </tr>`;
+    }).join('');
+
+    paymentsWrap.innerHTML = `<table class="payments-table">
+      <thead><tr>
+        <th>Date</th><th>Event</th><th>Amount</th><th>Status</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  async function loadRecentBriefs() {
+    const { ok, data } = await api('/api/auth/recent-briefs');
+    if (ok && data.success) renderBriefs(data.messages || []);
+    else briefsList.innerHTML = '<div class="empty">Could not load briefs.</div>';
+  }
+
+  async function loadPayments() {
+    const { ok, data } = await api('/api/auth/payments');
+    if (ok && data.success) renderPayments(data.payments || []);
+    else paymentsWrap.innerHTML = '<div class="empty">Could not load payment history.</div>';
+  }
+
+  function showDashboard(subscriber) {
+    currentSubscriber = subscriber;
+    loginSection.classList.add('hidden');
+    dashboard.classList.remove('hidden');
+    btnLogout.classList.remove('hidden');
+
+    greetEl.textContent = greetingFor(subscriber.name || '');
+    renderStatus(subscriber);
+
+    profilePhone.value = subscriber.phone || '';
+    profileName.value  = subscriber.name  || '';
+    profileEmail.value = subscriber.email || '';
+
+    loadRecentBriefs();
+    loadPayments();
+  }
+
+  function showLogin() {
+    dashboard.classList.add('hidden');
+    btnLogout.classList.add('hidden');
+    loginSection.classList.remove('hidden');
+    identInput.value = '';
+    passInput.value  = '';
+    setMsg(loginMsg, '');
+    identInput.focus();
+  }
+
+  btnLogout.addEventListener('click', async () => {
+    // Best-effort server-side session invalidation; ignore failures.
+    try { await api('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+    clearToken();
+    currentSubscriber = null;
+    showLogin();
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Upgrade / Razorpay Checkout
+  // ─────────────────────────────────────────────────────────────────────────
+  btnUpgrade.addEventListener('click', async () => {
+    if (!currentSubscriber) return;
+    btnUpgrade.disabled = true;
+    setMsg(upgradeMsg, 'Setting up payment…');
+
+    const phone = currentSubscriber.phone;
+    const name  = currentSubscriber.name  || '';
+    const email = currentSubscriber.email || '';
+
+    const { ok, data } = await api('/api/payment/create-subscription', {
+      method: 'POST', body: { phone, name, email }, skipAuth: true,
+    });
+
+    if (!ok || !data.success) {
+      btnUpgrade.disabled = false;
+      setMsg(upgradeMsg, data.error || 'Could not create subscription', 'err');
+      return;
+    }
+
+    if (typeof Razorpay === 'undefined') {
+      btnUpgrade.disabled = false;
+      setMsg(upgradeMsg, 'Razorpay SDK failed to load. Refresh and try again.', 'err');
+      return;
+    }
+
+    const rzp = new Razorpay({
+      key:             data.key_id,
+      subscription_id: data.subscription_id,
+      name:            'Stockflik',
+      description:     'Daily pre-market brief · ₹1,200/year (10-day free trial)',
+      image:           'https://stockflik.com/logo_f.png',
+      theme:           { color: '#E8A830' },
+      prefill:         { name, email, contact: phone.replace('+91', '') },
+      handler: async (response) => {
+        setMsg(upgradeMsg, 'Verifying payment…');
+        const verify = await api('/api/payment/verify-subscription', {
+          method: 'POST',
+          skipAuth: true,
+          body: {
+            razorpay_payment_id:      response.razorpay_payment_id,
+            razorpay_subscription_id: response.razorpay_subscription_id,
+            razorpay_signature:       response.razorpay_signature,
+            phone, name, email,
+          },
+        });
+        btnUpgrade.disabled = false;
+        if (!verify.ok || !verify.data.success) {
+          setMsg(upgradeMsg, verify.data.error || 'Verification failed', 'err');
+          return;
+        }
+        setMsg(upgradeMsg, 'You\'re on the free trial. We\'ll start charging after 10 days.', 'ok');
+        await refreshMe();
+      },
+      modal: {
+        ondismiss: () => {
+          btnUpgrade.disabled = false;
+          setMsg(upgradeMsg, 'Payment cancelled.', 'err');
+        },
+      },
+    });
+
+    rzp.on('payment.failed', (resp) => {
+      btnUpgrade.disabled = false;
+      const reason = resp?.error?.description || 'Payment failed.';
+      setMsg(upgradeMsg, reason, 'err');
+    });
+
+    rzp.open();
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Manage subscription: pause / cancel
+  // ─────────────────────────────────────────────────────────────────────────
+  btnPause.addEventListener('click', async () => {
+    if (!confirm('Pause your subscription? You can resume anytime.')) return;
+    setMsg(manageMsg, 'Pausing…');
+    const { ok, data } = await api('/api/payment/pause', { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(manageMsg, data.error || 'Could not pause', 'err');
+      return;
+    }
+    setMsg(manageMsg, 'Subscription paused.', 'ok');
+    await refreshMe();
+  });
+
+  btnCancel.addEventListener('click', async () => {
+    if (!confirm('Cancel your subscription? Your access continues until the end of the current cycle.')) return;
+    setMsg(manageMsg, 'Cancelling…');
+    const { ok, data } = await api('/api/payment/cancel', { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(manageMsg, data.error || 'Could not cancel', 'err');
+      return;
+    }
+    setMsg(manageMsg, 'Subscription cancelled. Access continues until cycle end.', 'ok');
+    await refreshMe();
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Profile save
+  // ─────────────────────────────────────────────────────────────────────────
+  btnSaveProfile.addEventListener('click', async () => {
+    const name  = profileName.value.trim();
+    const email = profileEmail.value.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setMsg(profileMsg, 'Please enter a valid email.', 'err');
+      return;
+    }
+    btnSaveProfile.disabled = true;
+    setMsg(profileMsg, 'Saving…');
+    const { ok, data } = await api('/api/auth/update-profile', {
+      method: 'POST', body: { name, email },
+    });
+    btnSaveProfile.disabled = false;
+    if (!ok || !data.success) {
+      setMsg(profileMsg, data.error || 'Could not save', 'err');
+      return;
+    }
+    setMsg(profileMsg, 'Saved.', 'ok');
+    await refreshMe();
+  });
+
+  async function refreshMe() {
+    const { ok, data } = await api('/api/auth/me');
+    if (!ok || !data.success) return;
+    currentSubscriber = data.subscriber;
+    renderStatus(data.subscriber);
+    profileName.value  = data.subscriber.name  || '';
+    profileEmail.value = data.subscriber.email || '';
+    loadPayments();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Boot
+  // ─────────────────────────────────────────────────────────────────────────
+  (async function boot() {
+    const token = getToken();
+    if (!token) {
+      showLogin();
+      return;
+    }
+    const { ok, data } = await api('/api/auth/me');
+    if (ok && data.success) {
+      showDashboard(data.subscriber);
+    } else {
+      clearToken();
+      showLogin();
+    }
+  })();
+})();
+</script>
+</body>
+</html>

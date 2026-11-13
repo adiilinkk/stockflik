@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stockflik — Free Early Access for First 101 Members</title>
+<meta name="description" content="AI-powered pre-market stock intelligence on WhatsApp at 8:15 AM every trading day. Limited free early access for our first 101 founding members. Apply now.">
+<!-- Open Graph -->
+<meta property="og:title" content="Stockflik — Free Early Access for First 101 Members">
+<meta property="og:description" content="Get AI-powered pre-market stock intelligence on WhatsApp at 8:15 AM every trading day. Limited free early access for our first 101 founding members. Apply now.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stockflik.com">
+<meta property="og:image" content="https://stockflik.com/logo_f.png">
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stockflik — Pre-Market Intelligence on WhatsApp">
+<meta name="twitter:description" content="AI-powered pre-market brief on WhatsApp at 8:15 AM IST. ₹100/month. 10 free summaries.">
+<meta name="twitter:image" content="https://stockflik.com/logo_f.png">
+<!-- Favicon -->
+<link rel="icon" type="image/png" href="logo_f.png">
+<!-- Razorpay Checkout SDK (required for the trial / paid signup flow) -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<!-- Google Analytics 4 — add your measurement ID when ready:
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XXXXXXXXXX');</script>
+-->
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#07090F;--bg2:#0B0E18;--bg3:#0F1320;
+  --sur:rgba(255,255,255,0.04);--sur2:rgba(255,255,255,0.07);
+  --b:rgba(255,255,255,0.07);--b2:rgba(255,255,255,0.13);
+  --gold:#E8A830;--gold2:#F5C842;
+  --gr:232,168,48;
+  --text:#EEF0F8;--t2:#8892A4;--t3:#3D4557;
+  --green:#22C55E;--red:#F87171;--blue:#60A5FA;
+}
+html{scroll-behavior:smooth;scroll-padding-top:110px;}
+
+.cur{position:fixed;width:10px;height:10px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);mix-blend-mode:difference;}
+.cur-ring{position:fixed;width:36px;height:36px;border:1.5px solid rgba(var(--gr),0.5);border-radius:50%;pointer-events:none;z-index:99998;transform:translate(-50%,-50%);transition:width .25s,height .25s,border-color .2s;}
+body:has(a:hover) .cur-ring,body:has(button:hover) .cur-ring{width:52px;height:52px;border-color:var(--gold);}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.4;}
+
+/* TICKER — fixed at very top */
+.ticker{
+  height:38px;
+  overflow:hidden;
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:1002;
+  background:var(--bg);
+  border-bottom:1px solid var(--b);
+}
+.ticker::before,.ticker::after{
+  content:'';
+  position:absolute;top:0;bottom:0;
+  width:80px;z-index:2;pointer-events:none;
+}
+.ticker::before{left:0;background:linear-gradient(90deg,var(--bg),transparent);}
+.ticker::after{right:0;background:linear-gradient(-90deg,var(--bg),transparent);}
+.ticker-track{
+  display:flex;align-items:center;
+  height:100%;width:max-content;
+  animation:tickScroll 35s linear infinite;
+}
+.ticker-track:hover{animation-play-state:paused;}
+@keyframes tickScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.t-item{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:0 20px;
+  font-family:'DM Mono',monospace;font-size:11px;
+  color:var(--t2);border-right:1px solid var(--b);
+}
+.t-sym{color:var(--text);font-weight:500;}
+.t-up{color:var(--green);}
+.t-dn{color:var(--red);}
+
+/* NAV — fixed directly below ticker, always */
+nav{
+  position:fixed;
+  top:38px;left:0;right:0;
+  z-index:1001;
+  height:64px;
+  background:rgba(7,9,15,0);
+  transition:background .35s ease, box-shadow .35s ease;
+}
+nav.scrolled{
+  background:rgba(7,9,15,.95);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  box-shadow:0 4px 24px rgba(0,0,0,.3);
+  border-bottom:1px solid var(--b);
+}
+
+/* Body offset = ticker(38) + nav(64) = 102px */
+body{
+  font-family:'Fraunces',serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+  cursor:none;
+  padding-top:102px;
+}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between;}
+.logo{display:flex;align-items:center;gap:12px;cursor:pointer;}
+.logo-mark{height:45px;width:auto;background:transparent;flex-shrink:0;display:block;}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.5px;}
+.nav-links{display:flex;align-items:center;gap:0;}
+.nav-link{padding:9px 16px;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);border-radius:8px;transition:all .2s;cursor:pointer;letter-spacing:0.3px;white-space:nowrap;}
+.nav-link:hover{color:var(--text);background:var(--sur);}
+.nav-divider{width:1px;height:20px;background:var(--b2);margin:0 12px;flex-shrink:0;}
+.btn-nav{padding:10px 22px;background:var(--gold);color:#0a0a0a;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;border:none;border-radius:10px;cursor:pointer;transition:all .25s;white-space:nowrap;margin-left:4px;}
+.btn-nav:hover{background:var(--gold2);box-shadow:0 8px 24px rgba(var(--gr),.4);transform:translateY(-1px);}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:8px;}
+.hamburger span{width:22px;height:2px;background:var(--text);border-radius:2px;transition:all .3s;}
+
+/* HERO */
+.hero{min-height:calc(100vh - 102px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:60px 40px 60px;position:relative;overflow:hidden;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 50% at 50% 20%,rgba(var(--gr),.08),transparent 60%);}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,black 30%,transparent 80%);}
+.hero-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(var(--gr),.08);border:1px solid rgba(var(--gr),.25);border-radius:100px;padding:7px 16px 7px 10px;font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);margin-bottom:32px;position:relative;z-index:1;opacity:0;animation:up .7s ease .1s forwards;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:lp 2s infinite;}
+.bdot{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block;animation:lp 2s infinite;}
+@keyframes lp{0%,100%{box-shadow:0 0 0 0 rgba(var(--gr),.5)}70%{box-shadow:0 0 0 8px rgba(var(--gr),0)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.5);opacity:1}70%{box-shadow:0 0 0 8px rgba(34,197,94,0);opacity:.85}}
+.hero-h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(44px,6.5vw,84px);line-height:.96;letter-spacing:-3px;max-width:920px;position:relative;z-index:1;opacity:0;animation:up .7s ease .2s forwards;}
+.hero-h1 em{font-style:italic;font-family:'Fraunces',serif;color:var(--gold);font-weight:700;}
+.hero-sub{font-family:'DM Mono',monospace;font-size:14px;color:var(--t2);line-height:1.8;max-width:520px;margin:28px auto 0;position:relative;z-index:1;opacity:0;animation:up .7s ease .3s forwards;}
+
+/* HERO STATS */
+.hero-stats{display:flex;align-items:stretch;margin:32px auto 0;position:relative;z-index:1;opacity:0;animation:up .7s ease .35s forwards;border:1px solid var(--b2);border-radius:14px;overflow:hidden;background:rgba(var(--gr),.04);flex-wrap:wrap;}
+.hs{padding:16px 28px;text-align:center;border-right:1px solid var(--b);}
+.hs:last-child{border:none;}
+.hs-val{font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--gold);}
+.hs-lbl{font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);margin-top:3px;letter-spacing:1px;}
+
+.hero-actions{display:flex;align-items:center;gap:12px;margin-top:28px;position:relative;z-index:1;opacity:0;animation:up .7s ease .45s forwards;flex-wrap:wrap;justify-content:center;}
+.btn-primary{display:flex;align-items:center;gap:8px;padding:14px 28px;background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:15px;border:none;border-radius:12px;cursor:pointer;transition:all .25s;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(var(--gr),.4);background:var(--gold2);}
+.btn-ghost{padding:14px 28px;border:1px solid var(--b2);color:var(--t2);background:transparent;font-family:'DM Mono',monospace;font-size:13px;border-radius:12px;cursor:pointer;transition:all .2s;}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+
+/* TRUST ROW */
+.trust-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px;position:relative;z-index:1;opacity:0;animation:up .7s ease .55s forwards;flex-wrap:wrap;}
+.trust-item{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);}
+.t-ico{color:var(--green);font-size:12px;}
+.trust-sep{width:3px;height:3px;border-radius:50%;background:var(--t3);}
+@keyframes up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* PHONE */
+.phone-sec{padding:20px 40px 100px;display:flex;justify-content:center;position:relative;opacity:0;animation:up .7s ease .6s forwards;}
+.phone-wrap{position:relative;display:inline-block;}
+.ph-glow{position:absolute;top:-40px;left:50%;transform:translateX(-50%);width:320px;height:320px;background:radial-gradient(circle,rgba(var(--gr),.13),transparent 70%);pointer-events:none;}
+.ph-float{animation:float 4s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.ph-frame{width:290px;background:linear-gradient(145deg,#1a1f2e,#111520);border-radius:36px;border:1.5px solid rgba(255,255,255,.1);padding:28px 18px 24px;box-shadow:0 50px 100px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);}
+.ph-notch{width:70px;height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:0 auto 20px;}
+.wa-hdr{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:14px;}
+.wa-av{height:36px;width:auto;background:transparent;flex-shrink:0;display:block;}
+.wa-nm{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;}
+.wa-st{font-size:10px;color:var(--green);}
+.wa-bub{background:linear-gradient(135deg,#1f2a35,#192330);border-radius:3px 12px 12px 12px;padding:13px 14px;font-family:'DM Mono',monospace;font-size:11px;line-height:1.75;color:#dde1e7;}
+.wa-title{color:var(--gold);font-weight:600;font-size:11.5px;display:block;margin-bottom:9px;}
+.wa-sec{margin:5px 0;}.wa-lbl{color:var(--gold2);font-weight:500;}.wa-g{color:var(--green);}.wa-r{color:var(--red);}
+.wa-ts{text-align:right;font-size:10px;color:var(--t3);margin-top:9px;}
+.side-card{position:absolute;background:rgba(13,17,32,.92);border:1px solid var(--b2);border-radius:12px;padding:12px 16px;backdrop-filter:blur(12px);box-shadow:0 20px 40px rgba(0,0,0,.4);font-family:'DM Mono',monospace;font-size:11px;white-space:nowrap;animation:float 4s ease-in-out infinite;}
+.side-card.left{left:-130px;top:80px;animation-delay:-2s;}
+.side-card.right{right:-130px;top:160px;}
+.sc-lbl{color:var(--t3);font-size:10px;margin-bottom:4px;}
+.sc-val{font-size:15px;font-weight:700;font-family:'Syne',sans-serif;}
+
+/* PROOF BAR */
+.proof-bar{background:rgba(var(--gr),.04);border-top:1px solid rgba(var(--gr),.12);border-bottom:1px solid rgba(var(--gr),.12);padding:28px 40px;overflow-x:auto;}
+.proof-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-around;gap:40px;flex-wrap:wrap;}
+.proof-item{text-align:center;}
+.proof-val{font-family:'Syne',sans-serif;font-weight:800;font-size:30px;letter-spacing:-1px;color:var(--gold);}
+.proof-lbl{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-top:4px;letter-spacing:1px;text-transform:uppercase;}
+.proof-sep{width:1px;height:40px;background:var(--b2);flex-shrink:0;}
+
+/* SECTIONS */
+.section{max-width:1200px;margin:0 auto;padding:90px 40px;}
+.sec-eye{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.sec-eye::before{content:'';width:24px;height:1px;background:var(--gold);}
+.sec-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(30px,4vw,50px);letter-spacing:-1.5px;line-height:1.05;margin-bottom:16px;}
+.sec-title em{font-style:italic;font-family:'Fraunces',serif;color:var(--gold);}
+.sec-sub{font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);line-height:1.8;max-width:500px;}
+
+/* HOW */
+.how-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;margin-top:60px;}
+.steps{display:flex;flex-direction:column;padding-left:20px;border-left:1px solid var(--b);}
+.step{display:flex;gap:20px;padding:22px 0;border-bottom:1px solid var(--b);cursor:pointer;transition:all .2s;position:relative;}
+.step:last-child{border:none;}
+.step::before{content:'';position:absolute;left:-21px;top:0;bottom:0;width:2px;background:transparent;transition:background .2s;border-radius:2px;}
+.step.active::before{background:var(--gold);}
+.step-num{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--t3);transition:color .2s;min-width:40px;line-height:1;}
+.step.active .step-num{color:var(--gold);}
+.step-title{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:5px;transition:color .2s;}
+.step.active .step-title{color:var(--gold);}
+.step-desc{font-family:'DM Mono',monospace;font-size:12px;color:var(--t3);line-height:1.7;transition:color .2s;}
+.step.active .step-desc{color:var(--t2);}
+.how-vis{background:var(--sur);border:1px solid var(--b);border-radius:20px;padding:32px;min-height:300px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.how-vis::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(var(--gr),.08),transparent 60%);}
+.vis-in{position:relative;z-index:1;width:100%;}
+
+/* FEATURES */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--b);border:1px solid var(--b);border-radius:20px;overflow:hidden;margin-top:60px;}
+.feat{background:var(--bg);padding:34px 26px;transition:background .25s;position:relative;overflow:hidden;}
+.feat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--gold);transform:scaleX(0);transition:transform .3s;transform-origin:left;}
+.feat:hover{background:rgba(var(--gr),.04);}
+.feat:hover::after{transform:scaleX(1);}
+.feat-icon{font-size:26px;margin-bottom:18px;display:block;}
+.feat-title{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:8px;}
+.feat-desc{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);line-height:1.8;}
+.feat-tag{display:inline-block;margin-top:14px;font-family:'DM Mono',monospace;font-size:10px;color:var(--gold);background:rgba(var(--gr),.1);border:1px solid rgba(var(--gr),.2);padding:3px 10px;border-radius:100px;}
+
+/* DEMO */
+.demo-wrap{border-top:1px solid var(--b);border-bottom:1px solid var(--b);background:linear-gradient(180deg,transparent,rgba(var(--gr),.03),transparent);padding:100px 40px;}
+.demo-inner{max-width:1200px;margin:0 auto;}
+.demo-grid{display:grid;grid-template-columns:1fr 360px;gap:60px;align-items:start;margin-top:60px;}
+.demo-card{background:var(--bg2);border:1px solid var(--b2);border-radius:20px;overflow:hidden;}
+.demo-hdr{padding:14px 20px;background:rgba(var(--gr),.06);border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;}
+.demo-title-t{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);}
+.demo-date{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);}
+.demo-tabs{display:flex;border-bottom:1px solid var(--b);}
+.demo-tab{padding:10px 20px;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);cursor:pointer;transition:all .2s;border-bottom:2px solid transparent;margin-bottom:-1px;user-select:none;}
+.demo-tab.active{color:var(--gold);border-color:var(--gold);}
+.demo-tab:hover{color:var(--t2);}
+.demo-body{padding:20px;}
+.d-row{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--b);align-items:flex-start;}
+.d-row:last-child{border:none;}
+.d-emoji{font-size:18px;flex-shrink:0;margin-top:2px;}
+.d-key{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:4px;}
+.d-val{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);line-height:1.6;}
+.vu{color:var(--green);}.vd{color:var(--red);}.vg{color:var(--gold2);}
+.tl-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--b);}
+.tl-item:last-child{border:none;}
+.tl-icon{width:36px;height:36px;background:rgba(var(--gr),.08);border:1px solid rgba(var(--gr),.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.tl-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;}
+.tl-sub{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-top:2px;}
+.tl-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);}
+
+/* COMPARE */
+.compare-wrap{max-width:1200px;margin:0 auto;padding:0 40px 100px;overflow-x:auto;}
+.compare-table{width:100%;border-collapse:collapse;border:1px solid var(--b);border-radius:20px;overflow:hidden;margin-top:60px;}
+.compare-table th{padding:16px 20px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--t3);background:var(--bg2);border-bottom:1px solid var(--b);text-align:left;}
+.compare-table th.hl{background:rgba(var(--gr),.08);color:var(--gold);border-bottom-color:rgba(var(--gr),.3);}
+.compare-table td{padding:14px 20px;font-family:'DM Mono',monospace;font-size:12px;border-bottom:1px solid var(--b);color:var(--t2);}
+.compare-table td.hl{background:rgba(var(--gr),.04);color:var(--text);}
+.compare-table tr:last-child td{border:none;}
+.compare-table tr:hover td{background:rgba(255,255,255,.01);}
+.compare-table tr:hover td.hl{background:rgba(var(--gr),.07);}
+.chk{color:var(--green);font-weight:700;}.cross{color:var(--red);}.part{color:var(--gold2);}
+
+/* CALCULATOR */
+.calc-wrap{background:var(--bg2);border-top:1px solid var(--b);border-bottom:1px solid var(--b);padding:100px 40px;}
+.calc-inner{max-width:860px;margin:0 auto;text-align:center;}
+.calc-box{background:var(--bg3);border:1px solid var(--b2);border-radius:20px;padding:40px;margin-top:40px;}
+.calc-lbl{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-bottom:12px;display:block;}
+.calc-slider{width:100%;height:6px;-webkit-appearance:none;appearance:none;background:var(--sur2);border-radius:3px;outline:none;cursor:pointer;margin-bottom:8px;}
+.calc-slider::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;background:var(--gold);border-radius:50%;cursor:pointer;box-shadow:0 0 0 4px rgba(var(--gr),.2);}
+.calc-min{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--gold);}
+.calc-res{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px;}
+.cr-item{background:var(--sur);border:1px solid var(--b);border-radius:12px;padding:20px;}
+.cr-val{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;letter-spacing:-1px;}
+.cr-lbl{font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);margin-top:4px;letter-spacing:1px;}
+.calc-msg{margin-top:24px;font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);line-height:1.7;}
+
+/* PRICING */
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:60px;}
+.price-card{background:var(--sur);border:1px solid var(--b);border-radius:20px;padding:30px 26px;position:relative;transition:all .3s;}
+.price-card:hover{border-color:var(--b2);transform:translateY(-4px);}
+.price-card.featured{background:linear-gradient(145deg,rgba(var(--gr),.08),var(--bg2));border-color:rgba(var(--gr),.4);box-shadow:0 0 60px rgba(var(--gr),.1),0 40px 80px rgba(0,0,0,.4);}
+.price-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;font-family:'DM Mono',monospace;font-size:10px;font-weight:700;padding:4px 14px;border-radius:100px;letter-spacing:1px;white-space:nowrap;}
+.price-plan{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.price-amt{font-family:'Syne',sans-serif;font-weight:800;font-size:42px;letter-spacing:-2px;line-height:1;}
+.price-period{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-top:4px;margin-bottom:6px;}
+.price-per{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);background:rgba(var(--gr),.1);padding:4px 10px;border-radius:6px;display:inline-block;margin-bottom:22px;}
+.price-feats{list-style:none;margin-bottom:22px;}
+.price-feats li{display:flex;gap:10px;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);padding:7px 0;border-bottom:1px solid var(--b);align-items:center;}
+.price-feats li:last-child{border:none;}
+.pf-y{color:var(--green);font-weight:700;flex-shrink:0;}.pf-n{color:var(--t3);}
+.btn-plan{width:100%;padding:13px;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer;border:none;transition:all .25s;}
+.btn-plan.on{background:var(--gold);color:#000;}
+.btn-plan.on:hover{background:var(--gold2);box-shadow:0 8px 24px rgba(var(--gr),.4);}
+.btn-plan.off{background:var(--sur2);color:var(--t3);border:1px solid var(--b);}
+.price-trust{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.pt-item{font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);display:flex;align-items:center;gap:4px;}
+.pt-ic{color:var(--green);}
+
+/* ROADMAP */
+.rm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:60px;}
+.rm-card{background:var(--sur);border:1px solid var(--b);border-radius:14px;padding:22px;transition:all .25s;position:relative;}
+.rm-card:hover{border-color:var(--b2);transform:translateY(-2px);}
+.rm-card.live{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.04);}
+.rm-card.soon{border-color:rgba(var(--gr),.25);background:rgba(var(--gr),.04);}
+.rm-status{font-family:'DM Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:12px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:100px;}
+.rm-s-live{background:rgba(34,197,94,.1);color:var(--green);}
+.rm-s-live::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:lp 2s infinite;}
+.rm-s-soon{background:rgba(var(--gr),.1);color:var(--gold);}
+.rm-s-coming{background:var(--sur2);color:var(--t3);}
+.rm-icon{font-size:24px;margin-bottom:10px;display:block;}
+.rm-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px;}
+.rm-desc{font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);line-height:1.7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+
+/* TESTIMONIALS */
+.testi-wrap-outer{background:var(--bg2);border-top:1px solid var(--b);border-bottom:1px solid var(--b);padding:100px 40px;overflow:hidden;}
+.testi-inner{max-width:1200px;margin:0 auto;}
+.testi-track-wrap{overflow:hidden;margin-top:60px;position:relative;}
+.testi-track-wrap::before,.testi-track-wrap::after{content:'';position:absolute;top:0;bottom:0;width:120px;z-index:2;pointer-events:none;}
+.testi-track-wrap::before{left:0;background:linear-gradient(90deg,var(--bg2),transparent);}
+.testi-track-wrap::after{right:0;background:linear-gradient(-90deg,var(--bg2),transparent);}
+.testi-track{display:flex;gap:14px;animation:ts 28s linear infinite;width:max-content;}
+.testi-track:hover{animation-play-state:paused;}
+@keyframes ts{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.testi-card{background:var(--sur);border:1px solid var(--b);border-radius:16px;padding:22px;width:270px;flex-shrink:0;transition:border-color .2s;}
+.testi-card:hover{border-color:rgba(var(--gr),.3);}
+.testi-stars{color:var(--gold);font-size:12px;margin-bottom:10px;letter-spacing:2px;}
+.testi-text{font-family:'Fraunces',serif;font-style:italic;font-size:14px;line-height:1.6;color:var(--text);margin-bottom:14px;}
+.testi-author{display:flex;align-items:center;gap:9px;}
+.testi-av{width:30px;height:30px;border-radius:50%;background:rgba(var(--gr),.15);color:var(--gold);font-family:'Syne',sans-serif;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.testi-name{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;}
+.testi-handle{font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);}
+
+/* FAQ */
+.faq-item{border-bottom:1px solid var(--b);}
+.faq-q{display:flex;justify-content:space-between;align-items:center;padding:20px 0;cursor:pointer;transition:color .2s;gap:20px;}
+.faq-q:hover{color:var(--gold);}
+.faq-q span:first-child{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;}
+.faq-icon{font-size:20px;color:var(--t3);transition:transform .3s,color .2s;flex-shrink:0;}
+.faq-item.open .faq-icon{transform:rotate(45deg);color:var(--gold);}
+.faq-a{font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);line-height:1.8;max-height:0;overflow:hidden;transition:max-height .4s ease,padding .3s;}
+.faq-item.open .faq-a{max-height:400px;padding-bottom:20px;}
+
+/* CTA BANNER */
+.cta-banner{background:linear-gradient(135deg,rgba(var(--gr),.1),rgba(var(--gr),.03),transparent);border-top:1px solid rgba(var(--gr),.2);border-bottom:1px solid var(--b);padding:100px 40px;text-align:center;position:relative;overflow:hidden;}
+
+/* FOOTER */
+footer{padding:80px 40px 40px;max-width:1200px;margin:0 auto;}
+.foot-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:40px;margin-bottom:60px;}
+.foot-tagline{font-family:'DM Mono',monospace;font-size:12px;color:var(--t3);margin-top:10px;line-height:1.7;max-width:200px;}
+.foot-col-title{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:16px;}
+.foot-links{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.foot-links a{font-family:'DM Mono',monospace;font-size:12px;color:var(--t3);text-decoration:none;transition:color .2s;cursor:pointer;}
+.foot-links a:hover{color:var(--gold);}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:24px;border-top:1px solid var(--b);font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);flex-wrap:wrap;gap:12px;}
+.foot-disclaimer{max-width:1200px;margin:0 auto;padding:20px 40px 40px;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);line-height:1.7;background:rgba(248,113,113,0.03);border-top:1px solid rgba(248,113,113,0.15);}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);z-index:10000;display:flex;align-items:flex-start;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;overflow-y:auto;padding:24px 16px;}
+.mo.open{opacity:1;pointer-events:all;}
+.mb{background:var(--bg2);border:1px solid var(--b2);border-radius:24px;padding:32px;width:460px;max-width:92vw;box-shadow:0 60px 100px rgba(0,0,0,.6);transform:scale(.95) translateY(16px);transition:transform .3s;position:relative;margin:auto 0;max-height:calc(100vh - 48px);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.mb::-webkit-scrollbar{width:6px;}
+.mb::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px;}
+@media(max-width:480px){.mb{padding:24px 20px;border-radius:18px;}.mo{padding:12px 10px;}}
+.mo.open .mb{transform:scale(1) translateY(0);}
+.mc{position:absolute;top:16px;right:16px;width:32px;height:32px;background:var(--sur2);border:1px solid var(--b);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);font-size:16px;transition:all .2s;}
+.mc:hover{color:var(--text);}
+.mo-icon{font-size:36px;margin-bottom:20px;}
+.mo-title{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;letter-spacing:-.5px;margin-bottom:6px;}
+.mo-sub{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-bottom:24px;line-height:1.6;}
+.fl{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-bottom:8px;display:block;}
+.frow{display:flex;gap:8px;}
+.fpre{background:var(--sur);border:1px solid var(--b);border-radius:10px;padding:12px 14px;font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);white-space:nowrap;display:flex;align-items:center;flex-shrink:0;}
+.finp{flex:1;width:100%;background:var(--sur);border:1px solid var(--b);border-radius:10px;padding:12px 16px;font-family:'DM Mono',monospace;font-size:13px;color:var(--text);outline:none;transition:border .2s;}
+.finp:focus{border-color:rgba(var(--gr),.5);background:rgba(var(--gr),.03);}
+.finp::placeholder{color:var(--t3);}
+.fg{margin-bottom:16px;}
+.mo-trust{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;flex-wrap:wrap;}
+.mo-trust span{font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);display:flex;align-items:center;gap:4px;}
+.mo-trust .ic{color:var(--green);}
+.btn-submit{width:100%;padding:14px;background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:15px;border:none;border-radius:12px;cursor:pointer;transition:all .25s;margin-top:4px;}
+.btn-submit:hover{background:var(--gold2);box-shadow:0 8px 24px rgba(var(--gr),.4);}
+.mo-success{display:none;text-align:center;padding:20px 0;}
+.mo-success.show{display:block;}
+
+/* EXIT POPUP */
+.exit-popup{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:20000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;}
+.exit-popup.show{opacity:1;pointer-events:all;}
+.ep-box{background:var(--bg2);border:1px solid var(--b2);border-radius:20px;padding:36px;width:440px;max-width:90vw;text-align:center;position:relative;}
+.ep-close{position:absolute;top:14px;right:14px;width:28px;height:28px;background:var(--sur2);border:1px solid var(--b);border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);font-size:14px;}
+.ep-emoji{font-size:40px;margin-bottom:16px;}
+.ep-title{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-.5px;margin-bottom:8px;}
+.ep-sub{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:24px;}
+
+/* TOAST */
+.toast-box{position:fixed;bottom:24px;right:24px;z-index:99999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--bg2);border:1px solid var(--b2);border-radius:12px;padding:13px 16px;font-family:'DM Mono',monospace;font-size:12px;display:flex;align-items:center;gap:9px;box-shadow:0 16px 32px rgba(0,0,0,.4);animation:tIn .3s ease;}
+@keyframes tIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+/* MOBILE NAV */
+.mob-nav{position:fixed;top:0;right:0;bottom:0;width:280px;background:var(--bg2);border-left:1px solid var(--b2);z-index:2000;padding:80px 28px 40px;transform:translateX(100%);transition:transform .35s ease;display:flex;flex-direction:column;gap:8px;}
+.mob-nav.open{transform:translateX(0);}
+.mob-nav-close{position:absolute;top:20px;right:20px;width:36px;height:36px;background:var(--sur);border:1px solid var(--b);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--t2);}
+.mob-link{padding:13px 16px;font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);border-radius:10px;cursor:pointer;transition:all .2s;}
+.mob-link:hover{background:var(--sur);color:var(--text);}
+.mob-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1999;display:none;}
+.mob-overlay.open{display:block;}
+
+/* ACCESSIBILITY */
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px;}
+::selection{background:rgba(var(--gr),.3);color:var(--text);}
+
+
+/* STICKY BOTTOM CTA */
+.sticky-cta{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(7,9,15,.95);
+  backdrop-filter:blur(16px);
+  border-top:1px solid rgba(var(--gr),.2);
+  padding:12px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  z-index:500;
+  transform:translateY(100%);
+  transition:transform .4s ease;
+  gap:16px;flex-wrap:wrap;
+}
+.sticky-cta.show{transform:translateY(0);}
+.sticky-cta-text{font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);}
+.sticky-cta-text strong{color:var(--text);}
+.sticky-cta-right{display:flex;align-items:center;gap:12px;}
+.sticky-cta-price{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--gold);}
+.sticky-cta-btn{padding:10px 22px;background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;border:none;border-radius:8px;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.sticky-cta-btn:hover{background:var(--gold2);}
+@media(max-width:600px){.sticky-cta{padding:10px 16px;}.sticky-cta-text{display:none;}}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.side-card{display:none;}.how-grid{grid-template-columns:1fr;}.demo-grid{grid-template-columns:1fr;}.foot-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:768px){
+  .hamburger{display:flex;}.nav-links{display:none;}
+  .hero-h1{font-size:clamp(36px,10vw,58px);letter-spacing:-1px;}
+  .hero-stats{flex-direction:column;}.hs{border-bottom:1px solid var(--b);border-right:none;width:100%;}
+  .feat-grid{grid-template-columns:1fr;}
+  .pricing-grid{grid-template-columns:1fr;}
+  .rm-grid{grid-template-columns:1fr 1fr;}
+  .calc-res{grid-template-columns:1fr;}
+  .section,.demo-wrap,.calc-wrap,.cta-banner{padding-left:20px;padding-right:20px;}
+  .testi-wrap-outer{padding:60px 20px;}
+  .proof-bar{padding:20px;}
+  footer{padding:60px 20px 32px;}
+  .foot-grid{grid-template-columns:1fr;}
+  body{cursor:auto;}.cur,.cur-ring{display:none;}
+  .compare-table{font-size:11px;}
+}
+@media(max-width:480px){
+  body{padding-top:90px;}
+  .proof-sep{display:none;}
+  .proof-inner{flex-direction:column;gap:16px;}
+  .hero{min-height:calc(100vh - 90px);padding:40px 20px 60px;}
+  .hero-actions{flex-direction:column;width:100%;}
+  .btn-primary,.btn-ghost{width:100%;justify-content:center;}
+  .nav-inner{padding:0 20px;}
+  .rm-grid{grid-template-columns:1fr;}
+  .proof-inner{gap:20px;}
+  .compare-section{overflow-x:auto;}
+}
+</style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Stockflik",
+  "applicationCategory": "FinanceApplication",
+  "description": "AI-powered pre-market stock summary delivered to WhatsApp at 8:15 AM IST daily for Indian investors.",
+  "offers": {
+    "@type": "Offer",
+    "price": "1200",
+    "priceCurrency": "INR",
+    "priceValidUntil": "2027-12-31"
+  },
+  "operatingSystem": "WhatsApp",
+  "url": "https://stockflik.com",
+  "creator": {
+    "@type": "Organization",
+    "name": "PI Innovate"
+  }
+}
+</script>
+</head>
+<body>
+
+<div class="cur" id="cur"></div>
+<div class="cur-ring" id="curRing"></div>
+<div class="toast-box" id="toastBox"></div>
+<div class="mob-overlay" id="mobOverlay" onclick="closeMob()"></div>
+
+<!-- Mobile Nav -->
+<div class="mob-nav" id="mobNav">
+  <div class="mob-nav-close" onclick="closeMob()">✕</div>
+  <div class="logo" style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--b);" onclick="closeMob()">
+    <img class="logo-mark" src="logo_f.png" alt="Stockflik">
+    <span class="logo-name" style="font-size:16px;">Stockflik</span>
+  </div>
+  <div class="mob-link" onclick="goTo('#how');closeMob()">How it works</div>
+  <div class="mob-link" onclick="goTo('#features');closeMob()">Features</div>
+  <div class="mob-link" onclick="goTo('#demo');closeMob()">Sample</div>
+  <div class="mob-link" onclick="goTo('#compare');closeMob()">Compare</div>
+  <div class="mob-link" onclick="goTo('#pricing');closeMob()">Pricing</div>
+  <div class="mob-link" onclick="goTo('#roadmap');closeMob()">Roadmap</div>
+  <div class="mob-link" onclick="goTo('#faq');closeMob()">FAQ</div>
+  <div class="mob-link" id="mobSignIn" onclick="closeMob();openLogin()">Sign in</div>
+  <div class="mob-link" id="mobAccount" style="display:none;" onclick="closeMob();goAccount()">My Account</div>
+  <div style="margin-top:16px;"><button class="btn-primary" style="width:100%;justify-content:center;" onclick="closeMob();startFreeTrial()">Apply for Early Access →</button></div>
+</div>
+
+<!-- Ticker -->
+<div class="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+
+<!-- Nav -->
+<nav id="mainNav">
+  <div class="nav-inner">
+    <div class="logo" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+      <img class="logo-mark" src="logo_f.png" alt="Stockflik">
+      <span class="logo-name">Stockflik</span>
+    </div>
+    <div class="nav-links">
+      <span class="nav-link" onclick="goTo('#how')">How it works</span>
+      <span class="nav-link" onclick="goTo('#features')">Features</span>
+      <span class="nav-link" onclick="goTo('#demo')">Sample</span>
+      <span class="nav-link" onclick="goTo('#compare')">Compare</span>
+      <span class="nav-link" onclick="goTo('#pricing')">Pricing</span>
+      <span class="nav-link" onclick="goTo('#roadmap')">Roadmap</span>
+      <span class="nav-link" onclick="goTo('#faq')">FAQ</span>
+      <div class="nav-divider"></div>
+      <span class="nav-link" id="navLoggedOut" onclick="openLogin()">Sign in</span>
+      <span class="nav-link" id="navAccount" style="display:none;" onclick="goAccount()"><span id="navName">Account</span></span>
+      <button class="btn-nav" onclick="startFreeTrial()" aria-label="Apply for early access">Apply for Early Access →</button>
+    </div>
+    <div class="hamburger" onclick="openMob()"><span></span><span></span><span></span></div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-badge">
+    <span class="bdot"></span>
+    Founding Member Access · First 101 Only
+  </div>
+  <h1 class="hero-h1">Stop guessing.<br>Start every day<br>with <em>clarity.</em></h1>
+  <p class="hero-sub">AI-powered pre-market stock intelligence on WhatsApp at 8:15 AM IST — before NSE opens. For Indian investors. Read in 2 minutes. Trade with conviction.</p>
+  <div class="hero-stats">
+    <div class="hs"><div class="hs-val" style="color:var(--gold)">Early</div><div class="hs-lbl">Access Open</div></div>
+    <div class="hs"><div class="hs-val">96.2%</div><div class="hs-lbl">Delivery Rate</div></div>
+    <div class="hs"><div class="hs-val">₹100</div><div class="hs-lbl">Per Month</div></div>
+    <div class="hs"><div class="hs-val">2 min</div><div class="hs-lbl">Read Time</div></div>
+  </div>
+  <div class="hero-actions">
+    <button class="btn-primary" onclick="startFreeTrial()" aria-label="Apply for early access">Apply for Early Access →</button>
+    <button class="btn-ghost" onclick="goTo('#demo')">See a sample ↓</button>
+  </div>
+  <div id="spotsCounter" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--green);margin-top:12px;display:flex;align-items:center;gap:6px;">
+    <span style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite;"></span>
+    <span id="spotsLeft">67</span> of 101 founding spots remaining
+  </div>
+  <div class="trust-row">
+    <div class="trust-item"><span class="t-ico">🏆</span>101 founding spots · Limited free access</div>
+    <span class="trust-sep"></span>
+    <div class="trust-item"><span class="t-ico">✓</span>No credit card ever</div>
+    <span class="trust-sep"></span>
+    <div class="trust-item"><span class="t-ico">📱</span>WhatsApp delivery · 8:15 AM IST</div>
+    <span class="trust-sep"></span>
+    <div class="trust-item"><span class="t-ico">⚠️</span>Not SEBI registered · Educational only</div>
+    <span class="trust-sep"></span>
+    <div class="trust-item"><span class="t-ico">🔒</span>End-to-end encrypted</div>
+  </div>
+</section>
+
+<!-- PHONE -->
+<div class="phone-sec">
+  <div class="phone-wrap">
+    <div class="ph-glow"></div>
+    <div class="side-card left"><div class="sc-lbl">NIFTY 50</div><div class="sc-val" style="color:var(--green)">22,345.65</div><div style="color:var(--green);font-size:10px;margin-top:2px;">▲ +0.42%</div></div>
+    <div class="side-card right"><div class="sc-lbl">FII NET TODAY</div><div class="sc-val" style="color:var(--green)">+₹1,240Cr</div><div style="color:var(--t3);font-size:10px;margin-top:2px;">buying</div></div>
+    <div class="ph-float">
+      <div class="ph-frame">
+        <div class="ph-notch"></div>
+        <div class="wa-hdr"><img class="wa-av" src="logo_f.png" alt="Stockflik"><div><div class="wa-nm">Stockflik</div><div class="wa-st">● Online</div></div></div>
+        <div class="wa-bub">
+          <span class="wa-title">⬡ Stockflik Pre-Market Summary</span>
+          <div class="wa-sec"><span class="wa-lbl">🌐 Global</span><br>S&P Fut <span class="wa-g">+0.4%</span> · Nasdaq <span class="wa-g">+0.6%</span><br>SGX Nifty <span class="wa-g">+45 pts</span> gap-up</div>
+          <div class="wa-sec"><span class="wa-lbl">📊 Nifty 50</span><br>Support 22,150 · Resist 22,480<br>Bias: <span class="wa-g">Mildly Bullish</span></div>
+          <div class="wa-sec"><span class="wa-lbl">🏭 Watch</span> IT · Banking · FMCG</div>
+          <div class="wa-sec"><span class="wa-lbl">💰 FII/DII</span> FII <span class="wa-g">+₹1,240Cr</span> · DII <span class="wa-g">+₹892Cr</span></div>
+          <div class="wa-ts">08:15 AM ✓✓</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROOF BAR -->
+<div class="proof-bar reveal">
+  <div class="proof-inner">
+    <div class="proof-item"><div class="proof-val">Live</div><div class="proof-lbl">Bot Running</div></div>
+    <div class="proof-sep"></div>
+    <div class="proof-item"><div class="proof-val">96.2%</div><div class="proof-lbl">Delivery Success Rate</div></div>
+    <div class="proof-sep"></div>
+    <div class="proof-item"><div class="proof-val">2 min</div><div class="proof-lbl">Daily Read Time</div></div>
+    <div class="proof-sep"></div>
+    <div class="proof-item"><div class="proof-val">8:15 AM</div><div class="proof-lbl">Every Market Day</div></div>
+    <div class="proof-sep"></div>
+    <div class="proof-item"><div class="proof-val">₹0</div><div class="proof-lbl">To Get Started</div></div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="reveal">
+    <div class="sec-eye">How it works</div>
+    <div class="sec-title">Stupid simple.<br>Incredibly <em>powerful.</em></div>
+    <div class="sec-sub">We compressed your entire morning market analysis into one WhatsApp message.</div>
+  </div>
+  <div class="how-grid reveal">
+    <div class="steps">
+      <div class="step active" onclick="setStep(this,0)"><div class="step-num">01</div><div><div class="step-title">Subscribe with your number</div><div class="step-desc">Your number, email and password. 30 seconds. No payment today.</div></div></div>
+      <div class="step" onclick="setStep(this,1)"><div class="step-num">02</div><div><div class="step-title">AI scans 50+ sources overnight</div><div class="step-desc">Claude AI processes US futures, European markets, Asia, FII/DII flows, economic events while you sleep.</div></div></div>
+      <div class="step" onclick="setStep(this,2)"><div class="step-num">03</div><div><div class="step-title">Brief arrives at 8:15 AM IST</div><div class="step-desc">Your Stockflik brief is waiting before NSE opens. Compressed intelligence. Pure signal.</div></div></div>
+      <div class="step" onclick="setStep(this,3)"><div class="step-num">04</div><div><div class="step-title">Trade with conviction</div><div class="step-desc">Walk into market open with clear conviction. Know what happened overnight, what to watch, and exactly where the key levels are.</div></div></div>
+    </div>
+    <div class="how-vis"><div class="vis-in" id="howVisual"></div></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features" style="padding-top:0;">
+  <div class="reveal">
+    <div class="sec-eye">Features</div>
+    <div class="sec-title">Built for <em>Indian</em><br>retail investors</div>
+  </div>
+  <div class="feat-grid reveal">
+    <div class="feat"><span class="feat-icon">⏰</span><div class="feat-title">8:15 AM. Every day.</div><div class="feat-desc">Delivered before NSE opens. Never miss a pre-market move again.</div><span class="feat-tag">SCHEDULED</span></div>
+    <div class="feat"><span class="feat-icon">🤖</span><div class="feat-title">Claude AI Engine</div><div class="feat-desc">Powered by Anthropic's Claude — same AI trusted by Fortune 500 companies. Analyzes 50+ data sources in seconds.</div><span class="feat-tag">AI-POWERED</span></div>
+    <div class="feat"><span class="feat-icon">📱</span><div class="feat-title">Plain WhatsApp</div><div class="feat-desc">No app to install. No dashboard to log in. Works on any phone, any plan. Just WhatsApp.</div><span class="feat-tag">ZERO FRICTION</span></div>
+    <div class="feat"><span class="feat-icon">🌐</span><div class="feat-title">Global + Local Context</div><div class="feat-desc">US futures, European close, Asian open, SGX Nifty — combined with India-specific FII/DII data and sector analysis.</div><span class="feat-tag">COMPREHENSIVE</span></div>
+    <div class="feat"><span class="feat-icon">🎯</span><div class="feat-title">Actionable Levels</div><div class="feat-desc">Nifty support and resistance. Key levels to watch. Not noise — signal. Every message tells you where to watch.</div><span class="feat-tag">PRECISE</span></div>
+    <div class="feat"><span class="feat-icon">🔒</span><div class="feat-title">Cancel Anytime</div><div class="feat-desc">No lock-in. No cancellation forms. Manage and cancel your subscription anytime at stockflik.com/account.</div><span class="feat-tag">NO LOCK-IN</span></div>
+  </div>
+</section>
+
+<!-- DEMO / SAMPLE -->
+<div class="demo-wrap" id="demo">
+  <div class="demo-inner">
+    <div class="reveal">
+      <div class="sec-eye">Sample Summary</div>
+      <div class="sec-title">This is what lands in<br>your WhatsApp <em>tomorrow.</em></div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);background:rgba(var(--gr),.08);border:1px solid rgba(var(--gr),.2);border-radius:8px;padding:10px 14px;margin-top:18px;display:inline-block;">⚠ Sample brief shown for illustration. Real briefs use live market data.</div>
+    </div>
+    <div class="demo-grid reveal">
+      <div class="demo-card">
+        <div class="demo-hdr">
+          <span class="demo-title-t">⬡ Stockflik Pre-Market Summary</span>
+          <span class="demo-date" id="demoDate">Today, 08:15 AM IST</span>
+        </div>
+        <div class="demo-tabs">
+          <div class="demo-tab active" onclick="switchDemo('pre',this)">Pre-Market</div>
+          <div class="demo-tab" onclick="switchDemo('ipo',this)">IPO Alert</div>
+          <div class="demo-tab" onclick="switchDemo('post',this)">Post-Market</div>
+        </div>
+        <div class="demo-body" id="demoBody"></div>
+      </div>
+      <div>
+        <div class="sec-sub" style="margin-bottom:24px;">This is the exact format subscribers receive. Clean, concise, actionable. Everything you need before NSE opens.</div>
+        <div>
+          <div class="tl-item"><div class="tl-icon">🌙</div><div style="flex:1"><div class="tl-title">AI scans overnight data</div><div class="tl-sub">50+ sources processed</div></div><div class="tl-time">~02:00 AM</div></div>
+          <div class="tl-item"><div class="tl-icon">✍️</div><div style="flex:1"><div class="tl-title">Summary generated</div><div class="tl-sub">Claude writes your brief</div></div><div class="tl-time">~07:45 AM</div></div>
+          <div class="tl-item"><div class="tl-icon">📤</div><div style="flex:1"><div class="tl-title">Delivered to WhatsApp</div><div class="tl-sub">Direct to your phone</div></div><div class="tl-time">08:15 AM</div></div>
+          <div class="tl-item"><div class="tl-icon">🔔</div><div style="flex:1"><div class="tl-title">NSE opens</div><div class="tl-sub">You're already prepared</div></div><div class="tl-time">09:15 AM</div></div>
+        </div>
+        <button class="btn-primary" style="width:100%;justify-content:center;margin-top:24px;" onclick="startFreeTrial()">Apply for Early Access →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPARISON TABLE -->
+<div id="compare">
+  <div class="compare-wrap">
+    <div class="reveal">
+      <div class="sec-eye">Why Stockflik</div>
+      <div class="sec-title">vs. Everything<br><em>else</em> you're doing</div>
+      <div class="sec-sub">Early Access Open — see exactly why investors are switching their morning routine.</div>
+    </div>
+    <div class="reveal" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+      <table class="compare-table" style="min-width:600px;">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th class="hl">⬡ Stockflik</th>
+            <th>Reading News Yourself</th>
+            <th>YouTube Analysts</th>
+            <th>Paid Research Apps</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Time required daily</td><td class="hl" style="color:var(--green);font-weight:700">2 minutes</td><td>45–60 minutes</td><td>20–40 minutes</td><td>15–30 minutes</td></tr>
+          <tr><td>Available before 9:15 AM</td><td class="hl"><span class="chk">✓ Always</span></td><td><span class="part">~ Sometimes</span></td><td><span class="cross">✗ Rarely</span></td><td><span class="chk">✓ Yes</span></td></tr>
+          <tr><td>FII/DII flow data</td><td class="hl"><span class="chk">✓ Daily</span></td><td><span class="part">~ Manually</span></td><td><span class="cross">✗ Rarely</span></td><td><span class="chk">✓ Yes</span></td></tr>
+          <tr><td>Global cues + SGX Nifty</td><td class="hl"><span class="chk">✓ Every day</span></td><td><span class="part">~ If you check</span></td><td><span class="part">~ Sometimes</span></td><td><span class="chk">✓ Yes</span></td></tr>
+          <tr><td>AI-synthesized insight</td><td class="hl"><span class="chk">✓ Claude AI</span></td><td><span class="cross">✗ Manual</span></td><td><span class="cross">✗ Human opinion</span></td><td><span class="part">~ Basic</span></td></tr>
+          <tr><td>No app needed</td><td class="hl"><span class="chk">✓ Just WhatsApp</span></td><td><span class="chk">✓</span></td><td><span class="chk">✓</span></td><td><span class="cross">✗ App required</span></td></tr>
+          <tr><td>Cost per month</td><td class="hl" style="color:var(--green);font-weight:700">₹100/month</td><td>Free (costs time)</td><td>Free (costs time)</td><td>₹500–₹2,000/month</td></tr>
+          <tr><td>Cancel anytime</td><td class="hl"><span class="chk">✓ stockflik.com/account</span></td><td><span class="chk">✓</span></td><td><span class="chk">✓</span></td><td><span class="part">~ Via support</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="text-align:center;margin-top:32px;"><button class="btn-primary" style="margin:0 auto;" onclick="startFreeTrial()">Apply for Early Access →</button></div>
+  </div>
+</div>
+
+<!-- CALCULATOR -->
+<div class="calc-wrap">
+  <div class="calc-inner">
+    <div class="reveal">
+      <div class="sec-eye" style="justify-content:center;">ROI Calculator</div>
+      <div class="sec-title" style="text-align:center;">How fast do you<br><em>decide</em> every morning?</div>
+    </div>
+    <div class="calc-box reveal">
+      <label class="calc-lbl">How long does your morning market analysis take? <span class="calc-min" id="calcMins">30 min</span></label>
+      <input type="range" class="calc-slider" id="calcSlider" min="5" max="120" value="30" oninput="updateCalc(this.value)">
+      <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);margin-top:4px;"><span>5 min</span><span>120 min</span></div>
+      <div class="calc-res" id="calcRes"></div>
+      <div class="calc-msg" id="calcMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <div class="reveal">
+    <div class="sec-eye">Pricing</div>
+    <div class="sec-title">Free for our first<br>101 <em>founding members.</em></div>
+    <div class="sec-sub">No credit card. No payment. Forever. Paid plans launch only after founding spots are filled.</div>
+  </div>
+
+  <div class="reveal" style="margin-top:48px;">
+    <div style="max-width:500px;margin:0 auto 60px;background:linear-gradient(135deg,rgba(232,168,48,0.08),rgba(232,168,48,0.02));border:1px solid rgba(232,168,48,0.4);border-radius:24px;padding:40px;text-align:center;">
+
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">
+        🏆 Founding Member Access
+      </div>
+
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:52px;color:var(--gold);line-height:1;margin-bottom:4px;">
+        FREE
+      </div>
+
+      <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);margin-bottom:24px;">
+        Limited early access · First 101 founding members only
+      </div>
+
+      <ul style="list-style:none;text-align:left;margin-bottom:32px;display:inline-block;">
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;border-bottom:1px solid var(--b);display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          Daily pre-market brief on WhatsApp
+        </li>
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;border-bottom:1px solid var(--b);display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          Global cues + Nifty key levels
+        </li>
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;border-bottom:1px solid var(--b);display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          3 sectors and stocks to watch daily
+        </li>
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;border-bottom:1px solid var(--b);display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          FII/DII flow snapshot
+        </li>
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          Delivered at 8:15 AM IST · Mon–Fri
+        </li>
+      </ul>
+
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--green);margin-bottom:20px;">
+        <span id="pricingSpotsLeft">67</span> of 101 spots remaining
+      </div>
+
+      <button class="btn-primary" style="width:100%;justify-content:center;font-size:16px;padding:16px;" onclick="startFreeTrial()">
+        Apply for Early Access →
+      </button>
+
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-top:12px;">
+        No credit card · No payment · Free during our initial 101-member launch
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:20px;">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:24px;">
+        After founding spots fill up — coming soon
+      </div>
+      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+        <div style="background:var(--bg2);border:1px solid var(--b);border-radius:16px;padding:24px 28px;min-width:180px;opacity:0.6;filter:blur(0.5px);">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:8px;">
+            Starter
+          </div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--gold);">
+            ₹199<span style="font-size:13px;color:var(--t3);">/mo</span>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid rgba(232,168,48,0.3);border-radius:16px;padding:24px 28px;min-width:180px;opacity:0.6;filter:blur(0.5px);position:relative;">
+          <div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:10px;padding:3px 12px;border-radius:10px;">POPULAR</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:8px;">
+            Professional
+          </div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--gold);">
+            ₹499<span style="font-size:13px;color:var(--t3);">/mo</span>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--b);border-radius:16px;padding:24px 28px;min-width:180px;opacity:0.6;filter:blur(0.5px);">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:8px;">
+            Elite
+          </div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--gold);">
+            ₹999<span style="font-size:13px;color:var(--t3);">/mo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section class="section" id="roadmap" style="padding-top:0;">
+  <div class="reveal">
+    <div class="sec-eye">Roadmap</div>
+    <div class="sec-title">What's coming<br><em>next</em></div>
+    <div class="sec-sub">We're just getting started. Here's what we're building for Indian investors.</div>
+  </div>
+  <div class="rm-grid reveal">
+    <div class="rm-card live"><span class="rm-status rm-s-live">Live Now</span><span class="rm-icon">☀️</span><div class="rm-title">Pre-Market Summary</div><div class="rm-desc">Daily AI brief at 8:15 AM. Global cues, Nifty levels, FII/DII flows, sector watch.</div></div>
+    <div class="rm-card soon"><span class="rm-status rm-s-soon">Coming Soon</span><span class="rm-icon">🌙</span><div class="rm-title">Post-Market Summary</div><div class="rm-desc">End-of-day recap at 3:45 PM. What moved, why it moved, what to watch tomorrow.</div></div>
+    <div class="rm-card soon"><span class="rm-status rm-s-soon">Coming Soon</span><span class="rm-icon">🚀</span><div class="rm-title">IPO Alerts</div><div class="rm-desc">Every IPO open/close with GMP, subscription status, allotment dates — on WhatsApp.</div></div>
+    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">🇮🇳</span><div class="rm-title">Hindi Summaries</div><div class="rm-desc">Full pre-market brief in Hindi. Built for Tier-2 and Tier-3 Indian investors.</div></div>
+    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">📋</span><div class="rm-title">Personalized Watchlist</div><div class="rm-desc">Tell us your stocks. Get a summary that includes your specific holdings every morning.</div></div>
+    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">⚡</span><div class="rm-title">Circuit Breaker Alerts</div><div class="rm-desc">Instant WhatsApp ping when any stock hits upper or lower circuit. Real-time.</div></div>
+    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">📊</span><div class="rm-title">Earnings Alerts</div><div class="rm-desc">Quarterly result previews the night before Nifty 50 companies announce earnings.</div></div>
+    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">💬</span><div class="rm-title">Ask Market Questions</div><div class="rm-desc">Reply to any summary with a question. Get an AI answer directly in WhatsApp.</div></div>
+  </div>
+  <div style="text-align:center;margin-top:48px;" class="reveal">
+    <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-bottom:16px;">Subscribe now — get early access to every feature as it launches</div>
+    <button class="btn-primary" style="margin:0 auto;" onclick="startFreeTrial()">Apply for Early Access →</button>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<div class="testi-wrap-outer">
+  <div class="testi-inner">
+    <div class="reveal" style="text-align:center;">
+      <div class="sec-eye" style="justify-content:center;">What investors say</div>
+      <div class="sec-title">People <em>love</em> their mornings now</div>
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-top:8px;">Early beta users · Names changed for privacy</div>
+    </div>
+    <div class="testi-track-wrap reveal"><div class="testi-track" id="testiTrack"></div></div>
+  </div>
+</div>
+
+<!-- FAQ -->
+<section class="section" id="faq">
+  <div class="reveal">
+    <div class="sec-eye">FAQ</div>
+    <div class="sec-title">Questions?<br><em>Answered.</em></div>
+  </div>
+  <div class="reveal" id="faqList" style="margin-top:40px;"></div>
+</section>
+
+<!-- CTA BANNER -->
+<div class="cta-banner">
+  <div class="sec-eye reveal" style="justify-content:center;">Start today</div>
+  <div class="sec-title reveal" style="margin:0 auto 16px;max-width:700px;text-align:center;">Start every trading day with <em>clarity.</em></div>
+  <div class="sec-sub reveal" style="margin:0 auto 36px;text-align:center;max-width:520px;">Join our first 101 founding members. Limited free early access while we test and refine. No credit card. Brief arrives at 8:15 AM IST every trading day.</div>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;" class="reveal">
+    <button class="btn-primary" style="font-size:16px;padding:16px 36px;" onclick="startFreeTrial()">Apply for Early Access →</button>
+    <button class="btn-ghost" onclick="goTo('#compare')">See how it compares</button>
+  </div>
+  <div class="trust-row reveal" style="margin-top:20px;">
+    <div class="trust-item"><span class="t-ico">🏆</span>101 founding spots · Limited free access</div>
+    <span class="trust-sep"></span>
+    <div class="trust-item"><span class="t-ico">✓</span>No credit card ever</div>
+    <span class="trust-sep"></span>
+    <div class="trust-item"><span class="t-ico">🔒</span>End-to-end encrypted</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-grid">
+    <div>
+      <div class="logo"><img class="logo-mark" src="logo_f.png" alt="Stockflik"><span class="logo-name">Stockflik</span></div>
+      <div class="foot-tagline">Pre-market intelligence on WhatsApp.<br>Stockflik by PI Innovate.</div>
+    </div>
+    <div>
+      <div class="foot-col-title">Product</div>
+      <ul class="foot-links">
+        <li><a onclick="goTo('#how')">How it works</a></li>
+        <li><a onclick="goTo('#features')">Features</a></li>
+        <li><a onclick="goTo('#demo')">Sample summary</a></li>
+        <li><a onclick="goTo('#pricing')">Pricing</a></li>
+        <li><a onclick="goTo('#roadmap')">Roadmap</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="foot-col-title">Contact</div>
+      <ul class="foot-links">
+        <li><a href="mailto:hello@stockflik.com">hello@stockflik.com</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="foot-col-title">Legal</div>
+      <ul class="foot-links">
+        <li><a href="/stockflik-legal.html#privacy">Privacy Policy</a></li>
+        <li><a href="/stockflik-legal.html#terms">Terms of Service</a></li>
+        <li><a href="/stockflik-legal.html#refund">Refund Policy</a></li>
+        <li><a href="/stockflik-legal.html#disclaimer">Disclaimer</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2026 Stockflik by PI Innovate. All rights reserved.</span>
+    <span style="color:var(--green);">● 96.2% uptime this month</span>
+  </div>
+</footer>
+<div class="foot-disclaimer">
+  <strong>Disclaimer:</strong> Stockflik is not registered with SEBI. All content is for educational and informational purposes only and does not constitute financial advice. Past market summaries do not guarantee future accuracy. Please consult a SEBI-registered investment advisor before making any investment decisions. Investing in the stock market involves risk.
+</div>
+
+<!-- Modal -->
+<div class="mo" id="modal">
+  <div class="mb">
+    <div class="mc" onclick="closeMo()">✕</div>
+    <div id="moForm">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+        <img src="logo_f.png" alt="Stockflik" style="height:45px;width:auto;background:transparent;flex-shrink:0;display:block;">
+        <div>
+          <div class="mo-title" style="margin-bottom:0;">Apply for Early Access</div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--green);margin-top:3px;">● Founding members · Limited early access</div>
+        </div>
+      </div>
+      <div class="mo-sub">Get daily pre-market intelligence on WhatsApp at 8:15 AM IST. Free for founding members.</div>
+      <div class="fg"><label class="fl">WhatsApp Number</label><div class="frow"><div class="fpre">🇮🇳 +91</div><input type="tel" class="finp" id="phoneInput" placeholder="9XXXXXXXXX" maxlength="10"></div></div>
+      <div class="fg"><label class="fl">Your Name</label><input type="text" class="finp" id="nameInput" placeholder="" autocomplete="off"></div>
+      <button class="btn-submit" onclick="submitSub()">Apply for Early Access →</button>
+      <div class="mo-trust">
+        <span><span class="ic">🔒</span>End-to-end encrypted</span>
+        <span><span class="ic">✓</span>No credit card</span>
+        <span><span class="ic">✓</span>Cancel at stockflik.com/account</span>
+        <span><span class="ic">⚠</span>Educational only · Not SEBI registered</span>
+      </div>
+    </div>
+    <div class="mo-success" id="moSuccess">
+      <div style="text-align:center;padding:10px 0;">
+        <div style="font-size:48px;margin-bottom:12px;">🏆</div>
+        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:var(--green);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:5px 12px;border-radius:100px;margin-bottom:14px;">
+          ✓ Free Access Granted
+        </div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:22px;margin-bottom:8px;">
+          You're a Founding Member!
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);line-height:1.8;margin-bottom:20px;">
+          You've been given <strong style="color:var(--gold);">free founding-member access</strong> during our initial 101-spot launch — no payment, no credit card.<br>
+          Your first pre-market brief arrives tomorrow at <strong style="color:var(--text);">8:15 AM IST</strong>.
+        </div>
+        <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:12px;padding:16px;margin-bottom:20px;">
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">
+            What happens next
+          </div>
+          <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);line-height:1.9;">
+            📱 Save our WhatsApp number when we message you<br>
+            📊 Read your brief every morning before 9:15 AM<br>
+            💬 Reply to share feedback with us directly<br>
+            🎁 Refer friends — they get founding access too
+          </div>
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-bottom:16px;">
+          Share Stockflik with a fellow trader 👇
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px;">
+          <button onclick="shareWhatsApp()" style="background:#25D366;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;">
+            📤 Share on WhatsApp
+          </button>
+          <button onclick="shareTwitter()" style="background:#1DA1F2;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;">
+            🐦 Share on X
+          </button>
+        </div>
+        <button class="btn-submit" onclick="closeMo()" style="background:transparent;border:1px solid var(--b2);color:var(--t2);">
+          Done →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sign Up Modal -->
+<div class="mo" id="signupModal">
+  <div class="mb">
+    <div class="mc" onclick="closeSignup()">✕</div>
+    <div id="signupForm">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <img src="logo_f.png" alt="Stockflik" style="height:45px;width:auto;background:transparent;flex-shrink:0;display:block;">
+        <div>
+          <div class="mo-title" style="margin-bottom:0;">Apply for Early Access</div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--green);margin-top:3px;">● Founding members · Limited early access</div>
+        </div>
+      </div>
+      <div class="mo-sub">Get daily pre-market intelligence on WhatsApp at 8:15 AM IST. Free for founding members.</div>
+      <div style="background:rgba(232,168,48,0.08);border:1px solid rgba(232,168,48,0.25);border-radius:10px;padding:12px 16px;margin-bottom:20px;text-align:center;">
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">
+          🏆 Founding Member Spot
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t2);">
+          <span id="modalSpotsLeft">67</span> of 101 spots remaining · Free during initial launch
+        </div>
+      </div>
+      <div class="fg"><label class="fl">WhatsApp Number</label><div class="frow"><div class="fpre">🇮🇳 +91</div><input type="tel" class="finp" id="suPhone" placeholder="9XXXXXXXXX" maxlength="10" autocomplete="tel-national"></div></div>
+      <div class="fg"><label class="fl">Email</label><input type="email" class="finp" id="suEmail" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="fg"><label class="fl">Your Name</label><input type="text" class="finp" id="suName" placeholder="" autocomplete="off" maxlength="80"></div>
+      <div class="fg"><label class="fl">Password</label><input type="password" class="finp" id="suPass" placeholder="At least 8 chars, 1 letter + 1 number" autocomplete="new-password"></div>
+      <div class="fg"><label class="fl">Confirm Password</label><input type="password" class="finp" id="suPass2" placeholder="Re-enter password" autocomplete="new-password"></div>
+      <button class="btn-submit" id="suSubmit" onclick="submitSignup()">Apply for Early Access →</button>
+      <div id="suMsg" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--red);margin-top:10px;min-height:18px;"></div>
+      <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:14px;">
+        Already have an account?
+        <a onclick="closeSignup();openLogin();" style="color:var(--gold);cursor:pointer;">Sign in</a>
+      </div>
+      <div class="mo-trust">
+        <span><span class="ic">🔒</span>Password hashed (scrypt)</span>
+        <span><span class="ic">✓</span>No payment. No credit card. Free for founding members.</span>
+        <span><span class="ic">⚠</span>Educational only · Not SEBI registered</span>
+      </div>
+    </div>
+    <div id="signupChoice" style="display:none;text-align:center;padding:8px 0;">
+      <div style="font-size:48px;margin-bottom:12px;">🎉</div>
+      <div class="mo-title" style="margin-bottom:6px;">Account created successfully!</div>
+      <div class="mo-sub" style="margin-bottom:22px;">Activating your founding member access…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Login Modal -->
+<div class="mo" id="loginModal">
+  <div class="mb">
+    <div class="mc" onclick="closeLogin()">✕</div>
+    <div id="loginForm">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <img src="logo_f.png" alt="Stockflik" style="height:45px;width:auto;background:transparent;flex-shrink:0;display:block;">
+        <div>
+          <div class="mo-title" style="margin-bottom:0;">Welcome back</div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t2);margin-top:3px;">Sign in to manage your subscription</div>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Phone or Email</label><input type="text" class="finp" id="liIdent" placeholder="9XXXXXXXXX or you@example.com" autocomplete="off"></div>
+      <div class="fg"><label class="fl">Password</label><input type="password" class="finp" id="liPass" placeholder="••••••••" autocomplete="current-password"></div>
+      <button class="btn-submit" id="liSubmit" onclick="submitLogin()">Sign in →</button>
+      <div id="liMsg" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--red);margin-top:10px;min-height:18px;"></div>
+      <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:14px;">
+        New here?
+        <a onclick="closeLogin();openSignup();" style="color:var(--gold);cursor:pointer;">Create an account</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky bottom CTA -->
+<div class="sticky-cta" id="stickyCta">
+  <div class="sticky-cta-text">🏆 <strong>101 Founding Spots</strong> · Free during launch · <span id="spotsLeftSticky">67</span> remaining</div>
+  <div class="sticky-cta-right">
+    <button class="sticky-cta-btn" onclick="startFreeTrial()">Apply Free →</button>
+  </div>
+</div>
+
+<!-- Exit Intent -->
+<div class="exit-popup" id="exitPopup">
+  <div class="ep-box">
+    <div class="ep-close" onclick="closeExit()">✕</div>
+    <div class="ep-emoji">🏆</div>
+    <div class="ep-title">Wait — founding spots are filling up</div>
+    <div class="ep-sub">Our first 101 founding members get Stockflik <strong>FREE</strong> while we test and refine the product. No payment. No credit card.<br>Only <span id="exitSpotsLeft">67</span> spots remaining.</div>
+    <button class="btn-submit" onclick="closeExit();startFreeTrial()">Apply for My Free Spot →</button>
+    <div style="margin-top:12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);cursor:pointer;" onclick="closeExit()">No thanks, I'll pay later</div>
+  </div>
+</div>
+
+<script>
+// ── Founding Member Spots Counter ─────────────────────
+const TOTAL_SPOTS = 101;
+
+function getSpotsRemaining() {
+  // Pull real count from API if available
+  // Otherwise use localStorage as fallback
+  const taken = parseInt(
+    localStorage.getItem('sf_spots_taken') || '34'
+  );
+  return Math.max(0, TOTAL_SPOTS - taken);
+}
+
+function updateSpotCounters() {
+  const remaining = getSpotsRemaining();
+  document.querySelectorAll(
+    '#spotsLeft, #spotsLeftSticky, #modalSpotsLeft, #pricingSpotsLeft, #exitSpotsLeft'
+  ).forEach(el => {
+    if (el) el.textContent = remaining;
+  });
+
+  // If spots full — update CTA text
+  if (remaining <= 0) {
+    document.querySelectorAll('[id*="spotsCounter"]')
+      .forEach(el => {
+        if (el) {
+          el.style.color = 'var(--red)';
+          el.innerHTML = '● All 101 founding spots claimed — join waitlist';
+        }
+      });
+  }
+}
+
+// Try to get real count from backend
+async function fetchRealSpotCount() {
+  try {
+    const res = await fetch('/api/stats/public');
+    const data = await res.json();
+    if (data && data.total_subscribers) {
+      localStorage.setItem(
+        'sf_spots_taken',
+        String(data.total_subscribers)
+      );
+      updateSpotCounters();
+    }
+  } catch(e) {
+    // Silent fail — use localStorage fallback
+  }
+}
+
+// Social share helpers (used by moSuccess)
+function shareWhatsApp() {
+  const text = encodeURIComponent(
+    '📈 I just joined Stockflik as a founding member!\n\n' +
+    'Get AI-powered pre-market stock intelligence on WhatsApp ' +
+    'at 8:15 AM every trading day — free for the first 101 members.\n\n' +
+    'Join here: https://www.stockflik.com\n\n' +
+    'Only a few founding spots left!'
+  );
+  window.open('https://wa.me/?text=' + text, '_blank');
+}
+
+function shareTwitter() {
+  const text = encodeURIComponent(
+    'Just joined @StockflikHQ as a founding member 🏆\n\n' +
+    'AI pre-market stock brief on WhatsApp every morning at 8:15 AM.\n' +
+    'Free for the first 101 members.\n\n' +
+    'stockflik.com — only a few spots left!'
+  );
+  window.open('https://twitter.com/intent/tweet?text=' + text, '_blank');
+}
+
+updateSpotCounters();
+fetchRealSpotCount();
+
+// CURSOR
+const cur=document.getElementById('cur'),ring=document.getElementById('curRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function a(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(a);})();
+
+// NAV + STICKY CTA
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY;
+  // Nav gets bg after scrolling just 10px
+  document.getElementById('mainNav').classList.toggle('scrolled',y>10);
+  const sc=document.getElementById('stickyCta');
+  if(sc) sc.classList.toggle('show',y>window.innerHeight*0.8);
+});
+
+// SCROLL
+function goTo(id){const el=document.querySelector(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+
+// MOBILE NAV
+function openMob(){
+  document.getElementById('mobNav').classList.add('open');
+  document.getElementById('mobOverlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeMob(){
+  document.getElementById('mobNav').classList.remove('open');
+  document.getElementById('mobOverlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+// TICKER
+const tData=[
+  {s:'NIFTY 50',v:'22,345.65',c:'+0.42%',u:true},{s:'SENSEX',v:'73,612.30',c:'+0.38%',u:true},
+  {s:'BANKNIFTY',v:'47,821.10',c:'-0.12%',u:false},{s:'S&P FUT',v:'5,218.25',c:'+0.31%',u:true},
+  {s:'NASDAQ FUT',v:'18,102.50',c:'+0.55%',u:true},{s:'DOW FUT',v:'38,745',c:'+0.18%',u:true},
+  {s:'GOLD',v:'₹72,450',c:'+0.22%',u:true},{s:'CRUDE OIL',v:'$82.14',c:'-0.45%',u:false},
+  {s:'USD/INR',v:'83.42',c:'+0.08%',u:false},{s:'NIKKEI',v:'38,921',c:'+1.12%',u:true},
+  {s:'SGX NIFTY',v:'+45 pts',c:'gap-up',u:true},{s:'VIX',v:'12.4',c:'-0.8',u:false},
+];
+document.getElementById('tickerTrack').innerHTML=[...tData,...tData].map(d=>`<div class="t-item"><span class="t-sym">${d.s}</span><span>${d.v}</span><span class="${d.u?'t-up':'t-dn'}">${d.c}</span></div>`).join('');
+
+// LIVE COUNTERS
+let subBase=0,msgBase=0;
+function animCounter(el,target,dur=1500){
+  const start=parseInt(el.textContent.replace(/,/g,''))||0;
+  const range=target-start;
+  const t0=performance.now();
+  (function u(now){
+    const p=Math.min((now-t0)/dur,1);
+    const e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(start+range*e).toLocaleString('en-IN');
+    if(p<1)requestAnimationFrame(u);
+  })(performance.now());
+}
+setTimeout(()=>{
+  const cs=document.getElementById('counterSubs');
+  const cm=document.getElementById('counterMsgs');
+  if(cs)animCounter(cs,subBase);
+  if(cm)animCounter(cm,msgBase);
+},600);
+
+// HOW VISUALS
+const howVis=[
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">📱</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:8px;">Enter your number</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-bottom:20px;">Your number, email and password. 30 seconds. No payment today.</div><div style="background:var(--bg2);border:1px solid var(--b2);border-radius:12px;padding:16px;display:flex;gap:10px;max-width:260px;margin:0 auto;"><span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:10px 12px;background:var(--sur);border-radius:8px;white-space:nowrap;">🇮🇳 +91</span><span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t3);padding:10px 12px;flex:1;background:var(--sur);border-radius:8px;">98765 43210</span></div></div>`,
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">🤖</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:12px;">AI scans 50+ sources</div><div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t2);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;">${['S&P 500','Nasdaq','Nikkei','SGX Nifty','FII Data','DII Data','RBI Policy','US Fed','Sector Data','Crude Oil','USD/INR','Gold','CPI Data','Earnings'].map(t=>`<span style="background:var(--sur);border:1px solid var(--b);border-radius:6px;padding:4px 10px;">${t}</span>`).join('')}</div></div>`,
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:12px;">📨</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:4px;">8:15 AM — message sent</div><div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--green);margin-bottom:16px;animation:lp 2s infinite;">● Early Access Open</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);">Before NSE opens at 9:15 AM<br>You have a full hour to prepare</div></div>`,
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:12px;">📈</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:12px;">Trade with conviction</div><div style="display:flex;gap:12px;justify-content:center;font-family:'DM Mono',monospace;font-size:12px;"><div style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:10px 16px;color:var(--green);">Support<br><strong style="font-size:16px;">22,150</strong></div><div style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);border-radius:8px;padding:10px 16px;color:var(--red);">Resist<br><strong style="font-size:16px;">22,480</strong></div></div></div>`
+];
+const hv=document.getElementById('howVisual');
+hv.innerHTML=howVis[0];
+function setStep(el,idx){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  hv.style.opacity=0;
+  setTimeout(()=>{hv.innerHTML=howVis[idx];hv.style.opacity=1;hv.style.transition='opacity .3s';},150);
+}
+
+// DEMO TABS
+const demoContent={
+  pre:`<div class="d-row"><span class="d-emoji">🌐</span><div><div class="d-key">Global Markets Overnight</div><div class="d-val">S&P 500 Futures <span class="vu">+0.41%</span> · Nasdaq Futures <span class="vu">+0.62%</span><br>Nikkei 225 <span class="vu">+1.12%</span> · SGX Nifty <span class="vu">+45 pts</span> gap-up open<br>Europe closed flat-to-positive</div></div></div>
+<div class="d-row"><span class="d-emoji">📊</span><div><div class="d-key">Nifty 50 Outlook</div><div class="d-val">Support: <strong>22,150</strong> · Resistance: <strong>22,480</strong><br>Bias: <span class="vu">Mildly Bullish</span> · RSI at 58 — room to move higher<br>Watch 22,300 breakout confirmation</div></div></div>
+<div class="d-row"><span class="d-emoji">🏭</span><div><div class="d-key">Sectors to Watch</div><div class="d-val"><span class="vu">IT</span> — strong US tech, TCS & Infosys likely positive<br><span class="vu">Banking</span> — RBI neutral, HDFC Bank key level 1,680<br><span class="vg">FMCG</span> — defensive FII buying continuing</div></div></div>
+<div class="d-row"><span class="d-emoji">💰</span><div><div class="d-key">FII / DII Flows</div><div class="d-val">FII Net: <span class="vu">+₹1,240 Cr</span> (net buying — bullish signal)<br>DII Net: <span class="vu">+₹892 Cr</span> (supporting market)</div></div></div>
+<div class="d-row"><span class="d-emoji">📅</span><div><div class="d-key">Events Today</div><div class="d-val">India CPI at 05:30 PM · US Retail Sales 06:00 PM</div></div></div>`,
+  ipo:`<div class="d-row"><span class="d-emoji">🚀</span><div><div class="d-key">IPO Alert — Open Now</div><div class="d-val"><strong>Example Corp Ltd</strong> IPO open for subscription<br>Price Band: ₹480–₹520 per share<br>GMP: <span class="vu">+₹95 (18% premium)</span> · Issue Size: ₹2,800 Cr</div></div></div>
+<div class="d-row"><span class="d-emoji">📋</span><div><div class="d-key">Subscription Status (Day 2)</div><div class="d-val">QIB: <span class="vu">14.2x subscribed</span> · NII: <span class="vu">9.8x</span><br>RII: <span class="vu">7.1x subscribed</span> · Overall: <span class="vu">10.4x</span></div></div></div>
+<div class="d-row"><span class="d-emoji">📆</span><div><div class="d-key">Key Dates</div><div class="d-val">Close: Day 3 · Allotment: T+6<br>Listing: T+7 on NSE & BSE<br>Analyst view: <span class="vu">Subscribe for Listing Gains</span></div></div></div>
+<div class="d-row"><span class="d-emoji">💡</span><div><div class="d-key">Stockflik View</div><div class="d-val">Strong GMP + institutional demand. Fundamentals solid. Apply in RII category for better allotment odds.</div></div></div>`,
+  post:`<div class="d-row"><span class="d-emoji">📊</span><div><div class="d-key">Market Close Summary</div><div class="d-val">Nifty 50: <strong>22,419.95</strong> <span class="vu">▲ +74.30 (+0.33%)</span><br>Sensex: <strong>73,852.60</strong> <span class="vu">▲ +240.30</span><br>BankNifty: <strong>47,980.15</strong> <span class="vu">▲ +159.05</span></div></div></div>
+<div class="d-row"><span class="d-emoji">🏆</span><div><div class="d-key">Top Gainers Today</div><div class="d-val">Infosys <span class="vu">+2.4%</span> · HDFC Bank <span class="vu">+1.8%</span> · ITC <span class="vu">+1.5%</span></div></div></div>
+<div class="d-row"><span class="d-emoji">📉</span><div><div class="d-key">Top Losers Today</div><div class="d-val">Tata Motors <span class="vd">-1.2%</span> · ONGC <span class="vd">-0.9%</span> · M&M <span class="vd">-0.6%</span></div></div></div>
+<div class="d-row"><span class="d-emoji">🔮</span><div><div class="d-key">Tomorrow's Watch</div><div class="d-val">US Fed minutes tonight · Watch IT sector<br>SGX Nifty suggesting flat open · Key: 22,400 hold</div></div></div>`
+};
+function switchDemo(key,el){
+  document.querySelectorAll('.demo-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('demoBody').innerHTML=demoContent[key];
+}
+document.getElementById('demoBody').innerHTML=demoContent.pre;
+document.getElementById('demoDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+', 08:15 AM IST';
+
+// CALCULATOR
+function updateCalc(val){
+  document.getElementById('calcMins').textContent=val+' min';
+  const m=parseInt(val),days=252;
+  const hrs=Math.round(m*days/60);
+  const saved=Math.round((m-2)*days/60);
+  const perDay=Math.round(120000/days);
+  document.getElementById('calcRes').innerHTML=`
+    <div class="cr-item"><div class="cr-val" style="color:var(--red)">${hrs}h</div><div class="cr-lbl">Hours spent yearly</div></div>
+    <div class="cr-item"><div class="cr-val" style="color:var(--green)">${saved}h</div><div class="cr-lbl">Hours saved with us</div></div>
+    <div class="cr-item"><div class="cr-val" style="color:var(--gold)">₹${perDay}</div><div class="cr-lbl">Cost per trading day</div></div>`;
+  document.getElementById('calcMsg').innerHTML=`You spend <strong style="color:var(--red)">${hrs} hours/year</strong> on morning analysis. Stockflik compresses that into <strong style="color:var(--green)">2 minutes</strong> for just <strong style="color:var(--gold)">₹${perDay}/trading day</strong> — faster decisions, sharper trades.`;
+}
+updateCalc(30);
+
+// TESTIMONIALS
+const testis=[
+  {t:'"I used to open 6 apps before market open — news, screeners, Twitter, YouTube. Now one WhatsApp message covers everything. Same insight, zero effort."',n:'Rahul S.',h:'Retail investor · Groww user'},
+  {t:'"The FII/DII data alone is worth it. Knowing institutional flow before 9:15 AM changes how I trade."',n:'Priya M.',h:'Options trader · Zerodha'},
+  {t:'"Honestly shocked this is just ₹100/month. I pay more for coffee."',n:'Vikram K.',h:'Long-term investor · Mumbai'},
+  {t:'"Global cues + Nifty levels + sectors — all in one message. My morning routine is done in 2 minutes."',n:'Ananya R.',h:'Day trader · Delhi'},
+  {t:'"I missed a massive gap-up once because I didn\'t check futures. Never again with Stockflik."',n:'Suresh P.',h:'Swing trader · Bengaluru'},
+  {t:'"The AI writes better market summaries than half the YouTube analysts I used to watch."',n:'Deepak T.',h:'SIP investor · Pune'},
+  {t:'"My entire family uses it now. My dad, my brother, me. One message, three informed traders."',n:'Neha J.',h:'Family investor · Hyderabad'},
+  {t:'"Plain WhatsApp. No login. No app. This is how fintech should be built."',n:'Arjun V.',h:'Tech founder · investor'},
+];
+document.getElementById('testiTrack').innerHTML=[...testis,...testis].map(t=>`<div class="testi-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="testi-stars">★★★★★</div><span style="font-family:'DM Mono',monospace;font-size:9px;color:var(--green);background:rgba(34,197,94,.1);padding:2px 8px;border-radius:100px;">VERIFIED</span></div><div class="testi-text">${t.t}</div><div class="testi-author"><div class="testi-av">${t.n[0]}</div><div><div class="testi-name">${t.n}</div><div class="testi-handle">${t.h}</div></div></div></div>`).join('');
+
+// FAQ
+const faqs=[
+  {q:'How is this different from reading the news myself?',a:'Stockflik scans 50+ sources — US futures, European markets, Asian open, FII/DII flows, economic events — and compresses it into one 200-word message. It would take you 45+ minutes to gather this. We do it overnight and it arrives before you wake up.'},
+  {q:'Which WhatsApp number sends the message?',a:'Stockflik sends via an official WhatsApp Business API. You\'ll receive from our verified business number. Reply STOP anytime to instantly unsubscribe — no forms, no support calls needed.'},
+  {q:'Is this SEBI registered financial advice?',a:'No. Stockflik provides market information and AI-generated summaries for educational purposes only. We are not SEBI registered. Please consult a SEBI-registered advisor before any investment decisions.'},
+  {q:'What exactly is in each summary?',a:'Every summary includes: global overnight performance (US, Europe, Asia), SGX Nifty indication, Nifty 50 support/resistance levels, top 3 sectors with reasoning, FII/DII net flows, and key economic events for the day.'},
+  {q:'Can I cancel anytime?',a:'Yes. Sign in at stockflik.com/account and cancel your subscription with one click. No forms, no customer service, no waiting period.'},
+  {q:'What\'s coming next?',a:'Post-market summaries (3:45 PM), IPO alerts with GMP, Hindi language option, personalized watchlist briefs, circuit breaker alerts, and earnings season previews. Subscribe now and get access as features launch.'},
+  {q:'Do I need to install anything?',a:'No. Works entirely through your existing WhatsApp. No new app, no account, no dashboard. Just your phone number.'},
+  {q:'Can I refer friends?',a:'Yes! A referral program is coming soon — give 1 month free, get 1 month free. Sign up now and you\'ll be first to know when it launches.'},
+];
+document.getElementById('faqList').innerHTML=faqs.map((f,i)=>`<div class="faq-item" id="faq${i}"><div class="faq-q" onclick="toggleFaq(${i})"><span>${f.q}</span><span class="faq-icon">+</span></div><div class="faq-a">${f.a}</div></div>`).join('');
+function toggleFaq(i){const el=document.getElementById('faq'+i);const was=el.classList.contains('open');document.querySelectorAll('.faq-item').forEach(f=>f.classList.remove('open'));if(!was)el.classList.add('open');}
+
+// PRICING TOGGLE — monthly vs annual
+let currentPlanType = 'annual';
+function togglePlanType() {
+  currentPlanType = currentPlanType === 'annual'
+    ? 'monthly' : 'annual';
+  const dot = document.getElementById('planToggleDot');
+  if (currentPlanType === 'monthly') {
+    dot.style.right = 'auto';
+    dot.style.left = '3px';
+  } else {
+    dot.style.left = 'auto';
+    dot.style.right = '3px';
+  }
+  // Update paid plan price display
+  const priceEl = document.getElementById('paidPlanPrice');
+  if (priceEl) {
+    priceEl.innerHTML = currentPlanType === 'annual'
+      ? '₹1,200<span>/year</span>'
+      : '₹149<span>/month</span>';
+  }
+  const periodEl = document.getElementById('paidPlanPeriod');
+  if (periodEl) {
+    periodEl.textContent = currentPlanType === 'annual'
+      ? '₹100/month · ₹4/trading day'
+      : 'Billed monthly · Cancel anytime';
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// API base — defaults to same origin when served from the backend, falls
+// back to localhost:3000 when opening the file directly.
+// ─────────────────────────────────────────────────────────────────────────
+const API_BASE = (() => {
+  if (window.STOCKFLIK_API) return window.STOCKFLIK_API.replace(/\/$/, '');
+  if (location.protocol.startsWith('http') && location.origin && location.origin !== 'null') {
+    return location.origin;
+  }
+  return 'http://localhost:3000';
+})();
+
+// ─────────────────────────────────────────────────────────────────────────
+// Auth state — token persisted in localStorage, subscriber kept in memory
+// ─────────────────────────────────────────────────────────────────────────
+const TOKEN_KEY = 'stockflik_token';
+const NAME_KEY  = 'stockflik_name';
+function getToken(){ return localStorage.getItem(TOKEN_KEY); }
+function setToken(t,name){ localStorage.setItem(TOKEN_KEY,t); if(name)localStorage.setItem(NAME_KEY,name); }
+function clearToken(){ localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(NAME_KEY); }
+function authHeaders(){ const t=getToken(); return t?{'Authorization':t}:{}; }
+
+async function apiFetch(path, opts={}){
+  const headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{}, opts.auth!==false?authHeaders():{});
+  const init = { method: opts.method||'GET', headers };
+  if (opts.body!=null) init.body = JSON.stringify(opts.body);
+  let res, json;
+  try { res = await fetch(API_BASE + path, init); json = await res.json().catch(()=>({})); }
+  catch (err) { return { ok:false, status:0, data:{error:err.message} }; }
+  return { ok: res.ok, status: res.status, data: json };
+}
+
+function syncNavAuth(){
+  const t = getToken();
+  const loggedOut  = document.getElementById('navLoggedOut');
+  const account    = document.getElementById('navAccount');
+  const navName    = document.getElementById('navName');
+  const mobSignIn  = document.getElementById('mobSignIn');
+  const mobAccount = document.getElementById('mobAccount');
+  if (t) {
+    if (loggedOut)  loggedOut.style.display  = 'none';
+    if (account)    account.style.display    = 'inline-flex';
+    if (mobSignIn)  mobSignIn.style.display  = 'none';
+    if (mobAccount) mobAccount.style.display = 'block';
+    const nm = localStorage.getItem(NAME_KEY);
+    if (navName) navName.textContent = nm ? `Hi, ${nm.split(' ')[0]}` : 'Account';
+  } else {
+    if (loggedOut)  loggedOut.style.display  = 'inline-flex';
+    if (account)    account.style.display    = 'none';
+    if (mobSignIn)  mobSignIn.style.display  = 'block';
+    if (mobAccount) mobAccount.style.display = 'none';
+  }
+}
+
+function goAccount(){
+  // Lightweight account UI; if a dedicated portal page is hosted, send them there.
+  window.location.href = '/stockflik-portal.html';
+}
+
+async function logout(){
+  await apiFetch('/api/auth/logout', { method:'POST' });
+  clearToken();
+  syncNavAuth();
+  toast('Signed out.','👋');
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Modal helpers — login + signup + existing subscribe
+// ─────────────────────────────────────────────────────────────────────────
+function openLogin(){
+  document.getElementById('loginModal').classList.add('open');
+  setTimeout(()=>document.getElementById('liIdent').focus(),50);
+}
+function closeLogin(){ document.getElementById('loginModal').classList.remove('open'); document.getElementById('liMsg').textContent=''; }
+function openSignup(){
+  document.getElementById('signupModal').classList.add('open');
+  setTimeout(()=>document.getElementById('suPhone').focus(),50);
+}
+function closeSignup(){
+  document.getElementById('signupModal').classList.remove('open');
+  document.getElementById('suMsg').textContent='';
+  const form = document.getElementById('signupForm');
+  const choice = document.getElementById('signupChoice');
+  if (form) form.style.display = 'block';
+  if (choice) choice.style.display = 'none';
+}
+document.getElementById('loginModal').addEventListener('click',e=>{ if(e.target.id==='loginModal')closeLogin(); });
+document.getElementById('signupModal').addEventListener('click',e=>{ if(e.target.id==='signupModal')closeSignup(); });
+
+// MODAL (existing free-tier subscribe modal — kept for backwards compat)
+function openMo(){document.getElementById('modal').classList.add('open');document.getElementById('moForm').style.display='block';document.getElementById('moSuccess').classList.remove('show');}
+function closeMo(){document.getElementById('modal').classList.remove('open');}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeMo();});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Signup + Login submit handlers
+// ─────────────────────────────────────────────────────────────────────────
+function setMsg(id, text, color){
+  const el = document.getElementById(id); if(!el) return;
+  el.textContent = text||'';
+  el.style.color = color || 'var(--red)';
+}
+
+async function submitSignup(){
+  const raw = document.getElementById('suPhone').value.replace(/\s/g,'');
+  const email = document.getElementById('suEmail').value.trim();
+  const name = document.getElementById('suName').value.trim();
+  const password = document.getElementById('suPass').value;
+  const confirm = document.getElementById('suPass2').value;
+
+  if (!/^[6-9]\d{9}$/.test(raw)) { setMsg('suMsg','Enter a 10-digit mobile starting with 6-9'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg('suMsg','Enter a valid email'); return; }
+  if (password.length < 8) { setMsg('suMsg','Password must be at least 8 characters'); return; }
+  if (!/\d/.test(password) || !/[A-Za-z]/.test(password)) { setMsg('suMsg','Password needs at least 1 letter and 1 number'); return; }
+  if (password !== confirm) { setMsg('suMsg','Passwords do not match'); return; }
+
+  const btn = document.getElementById('suSubmit');
+  btn.disabled = true; btn.textContent = 'Creating account…';
+  setMsg('suMsg','Creating your account…','var(--t2)');
+
+  const { ok, data } = await apiFetch('/api/auth/signup', {
+    method: 'POST', auth: false,
+    body: { phone: '+91'+raw, email, name, password, confirm_password: confirm },
+  });
+
+  btn.disabled = false; btn.textContent = 'Apply for Early Access →';
+
+  if (!ok || !data.success) {
+    setMsg('suMsg', data.error || 'Could not create account');
+    return;
+  }
+
+  // Account created — now subscribe to free tier
+  setToken(data.token, data.subscriber?.name || name);
+  syncNavAuth();
+  closeSignup();
+
+  // Auto-subscribe to founding member free tier (payment hidden)
+  await subscribeFreeTier();
+}
+
+function showSignupChoice() {
+  const form = document.getElementById('signupForm');
+  const choice = document.getElementById('signupChoice');
+  if (form) form.style.display = 'none';
+  if (choice) choice.style.display = 'block';
+}
+
+async function subscribeFreeTier() {
+  const { ok, data: meData } = await apiFetch('/api/auth/me');
+  if (!ok || !meData.success) {
+    toast('Please sign in first.', '❌');
+    openLogin();
+    return;
+  }
+
+  const sub = meData.subscriber;
+
+  const { ok: subOk, data } = await apiFetch('/api/subscribe', {
+    method: 'POST',
+    body: {
+      phone: sub.phone,
+      name: sub.name || '',
+      email: sub.email || ''
+    }
+  });
+
+  if (subOk && data.success) {
+    // Update spots counter
+    const taken = parseInt(
+      localStorage.getItem('sf_spots_taken') || '34'
+    ) + 1;
+    localStorage.setItem('sf_spots_taken', String(taken));
+    updateSpotCounters();
+
+    // Show success in modal
+    document.getElementById('moForm').style.display = 'none';
+    document.getElementById('moSuccess').classList.add('show');
+    document.getElementById('modal').classList.add('open');
+
+    toast('Welcome founding member! Brief arrives tomorrow at 8:15 AM 🏆', '✅');
+  } else {
+    const errMsg = data?.error || 'Could not complete signup. Please try again.';
+    if (errMsg.includes('already')) {
+      toast('You already have access! Brief arrives at 8:15 AM ✅', '✅');
+    } else {
+      toast(errMsg, '❌');
+    }
+  }
+}
+
+async function submitLogin(){
+  const raw = document.getElementById('liIdent').value.trim();
+  const pass = document.getElementById('liPass').value;
+  if (!raw)  { setMsg('liMsg','Enter phone or email'); return; }
+  if (!pass) { setMsg('liMsg','Enter your password'); return; }
+
+  const btn = document.getElementById('liSubmit');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  setMsg('liMsg','','var(--t2)');
+
+  const { ok, data } = await apiFetch('/api/auth/login', {
+    method: 'POST', auth: false,
+    body: { identifier: raw, password: pass },
+  });
+
+  btn.disabled = false; btn.textContent = 'Sign in →';
+
+  if (!ok || !data.success) {
+    setMsg('liMsg', data.error || 'Invalid credentials');
+    return;
+  }
+
+  setToken(data.token, data.subscriber?.name || '');
+  syncNavAuth();
+  closeLogin();
+  toast(`Welcome back${data.subscriber?.name?', '+data.subscriber.name.split(' ')[0]:''} 👋`,'✅');
+}
+
+// Enter-to-submit on auth forms
+['suPhone','suEmail','suName','suPass','suPass2'].forEach(id=>{
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') submitSignup(); });
+});
+['liIdent','liPass'].forEach(id=>{
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') submitLogin(); });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Start Free Trial flow — single entrypoint for every CTA.
+// Payment is HIDDEN during the founding-member phase. Razorpay code below
+// (openTrialCheckout, upgradeToAnnual) is preserved but no longer called.
+// To re-enable payment later: route this back to openTrialCheckout(...).
+// ─────────────────────────────────────────────────────────────────────────
+async function startFreeTrial(planType) {
+  // Payment is hidden during founding member phase
+  // Razorpay code is preserved but not called
+
+  // Not logged in → show signup/apply form
+  if (!getToken()) {
+    openSignup();
+    return;
+  }
+
+  // Already logged in → check status
+  const { ok, data } = await apiFetch('/api/auth/me');
+  if (!ok || !data.success) {
+    clearToken();
+    syncNavAuth();
+    toast('Session expired — please sign in again.', '⚠️');
+    openLogin();
+    return;
+  }
+
+  const status = data.subscriber.status;
+
+  // Already subscribed in some form
+  if (status === 'paid' || status === 'trial') {
+    toast('You already have access! Check your WhatsApp at 8:15 AM.', '✅');
+    return;
+  }
+
+  if (status === 'free') {
+    toast('You already have founding member access! Brief arrives at 8:15 AM.', '✅');
+    return;
+  }
+
+  // New account or paused → subscribe free
+  await subscribeFreeTier();
+}
+
+async function openTrialCheckout(planType, subscriber){
+  if (typeof Razorpay === 'undefined') {
+    toast('Payment SDK failed to load. Refresh and try again.','❌');
+    return;
+  }
+  // Resolve subscriber (signup flow may not pass one in)
+  let sub = subscriber;
+  if (!sub) {
+    const me = await apiFetch('/api/auth/me');
+    if (!me.ok || !me.data.success) { toast('Please sign in again.','❌'); openLogin(); return; }
+    sub = me.data.subscriber;
+  }
+
+  toast('Setting up payment…','⬡');
+
+  const { ok, data } = await apiFetch('/api/payment/create-subscription', {
+    method: 'POST', auth: false,
+    body: { phone: sub.phone, name: sub.name||'', email: sub.email||'', plan_type: planType||'annual' },
+  });
+  if (!ok || !data.success) {
+    toast(data.error || 'Could not start checkout.','❌');
+    return;
+  }
+
+  const rzp = new Razorpay({
+    key:             data.key_id,
+    subscription_id: data.subscription_id,
+    name:            'Stockflik',
+    description:     (planType==='monthly'?'Monthly plan · ₹149/mo':'Annual plan · ₹1,200/yr') + ' · 10-day free trial',
+    theme:           { color: '#E8A830' },
+    prefill:         {
+      name:    sub.name  || '',
+      email:   sub.email || '',
+      contact: (sub.phone||'').replace('+91','')
+    },
+    handler: async function(response){
+      const v = await apiFetch('/api/payment/verify-subscription', {
+        method: 'POST', auth: false,
+        body: {
+          razorpay_payment_id:      response.razorpay_payment_id,
+          razorpay_subscription_id: response.razorpay_subscription_id,
+          razorpay_signature:       response.razorpay_signature,
+          phone: sub.phone, name: sub.name||'', email: sub.email||'',
+        },
+      });
+      if (v.ok && v.data.success) {
+        toast('Free trial started — daily brief from tomorrow 🎉','✅');
+      } else {
+        toast('Payment received — confirming activation shortly.','✅');
+      }
+    },
+    modal: { ondismiss: function(){ toast('Checkout closed. You can start the trial anytime.','⬡'); } },
+  });
+  rzp.on('payment.failed', function(resp){
+    toast(resp.error?.description || 'Payment failed.','❌');
+  });
+  rzp.open();
+}
+
+// Boot: reflect current auth state in the nav
+syncNavAuth();
+async function submitSub() {
+  const rawPhone = document.getElementById('phoneInput').value.replace(/\s/g, '');
+  const name = document.getElementById('nameInput')?.value || '';
+
+  // Accept either 10 digit starting with 6-9, or +91 format
+  let phone = rawPhone;
+  if (/^[6-9]\d{9}$/.test(rawPhone)) {
+    phone = '+91' + rawPhone;
+  } else if (/^\+91[6-9]\d{9}$/.test(rawPhone)) {
+    phone = rawPhone;
+  } else {
+    toast('Please enter a valid 10-digit Indian mobile number', '❌');
+    return;
+  }
+
+  const btn = document.querySelector('#modal button[onclick*="submitSub"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Subscribing...'; }
+
+  try {
+    const res = await fetch('http://localhost:3000/api/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, name })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      window._stockflikPhone = phone;
+      document.getElementById('moForm').style.display = 'none';
+      document.getElementById('moSuccess').classList.add('show');
+      toast('Subscribed! First brief arrives tomorrow at 8:15 AM 🎉', '✅');
+    } else if (data.error === 'already_subscribed' || data.error?.includes('already')) {
+      window._stockflikPhone = phone;
+      toast('This number is already subscribed. Expect your brief tomorrow at 8:15 AM!', '✅');
+      document.getElementById('moForm').style.display = 'none';
+      document.getElementById('moSuccess').classList.add('show');
+    } else {
+      toast(data.error || 'Something went wrong. Please try again.', '❌');
+    }
+  } catch(err) {
+    toast('Connection error. Please check your network and try again.', '❌');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Apply for Early Access →'; }
+  }
+}
+
+// RAZORPAY UPGRADE
+async function upgradeToAnnual() {
+  const phone = window._stockflikPhone;
+  if (!phone) {
+    toast('Please subscribe with your number first.', '❌');
+    return;
+  }
+
+  const btn = document.querySelector('#moSuccess button[onclick*="upgradeToAnnual"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Opening checkout...'; }
+
+  try {
+    const res = await fetch('http://localhost:3000/api/payment/subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.subscription_id) {
+      toast(data.error || 'Could not start checkout. Please try again.', '❌');
+      if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+      return;
+    }
+
+    const rzp = new Razorpay({
+      key: data.key_id,
+      subscription_id: data.subscription_id,
+      name: 'Stockflik',
+      description: 'Annual Subscription — Daily Market Briefs',
+      prefill: { contact: phone },
+      theme: { color: '#caa766' },
+      handler: async function(response) {
+        try {
+          const v = await fetch('http://localhost:3000/api/payment/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_payment_id:      response.razorpay_payment_id,
+              razorpay_subscription_id: response.razorpay_subscription_id,
+              razorpay_signature:       response.razorpay_signature,
+            })
+          });
+          const vd = await v.json();
+          if (vd.success) {
+            toast('Premium activated. Daily briefs start tomorrow at 8:15 AM 🎉', '✅');
+          } else {
+            toast('Payment received — confirming activation shortly.', '✅');
+          }
+        } catch (err) {
+          toast('Payment received — confirming activation shortly.', '✅');
+        }
+      },
+      modal: {
+        ondismiss: function() {
+          if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+        }
+      }
+    });
+
+    rzp.on('payment.failed', function(response) {
+      toast(response.error?.description || 'Payment failed. Please try again.', '❌');
+      if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+    });
+
+    rzp.open();
+  } catch (err) {
+    toast('Connection error. Please check your network and try again.', '❌');
+    if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+  }
+}
+
+// EXIT INTENT
+let exitShown=false;
+document.addEventListener('mouseleave',e=>{
+  if(e.clientY<10&&!exitShown&&!document.getElementById('modal').classList.contains('open')){
+    exitShown=true;
+    document.getElementById('exitPopup').classList.add('show');
+  }
+});
+function closeExit(){document.getElementById('exitPopup').classList.remove('show');}
+
+// TOAST
+function toast(msg,icon='⬡'){
+  const box=document.getElementById('toastBox');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<span>${icon}</span><span>${msg}</span>`;
+  box.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(()=>t.remove(),300);},3500);
+}
+
+// ESC KEY HANDLER
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    closeMo();
+    closeExit();
+    closeMob();
+  }
+});
+
+// SCROLL REVEAL
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target);}});},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
