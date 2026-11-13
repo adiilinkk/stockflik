@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -370,7 +370,7 @@ select.fi3{cursor:pointer;}
 <div id="login" class="show">
   <div class="login-box">
     <div class="login-logo">
-      <div class="lm">â¬¡</div>
+      <div class="lm">⬡</div>
       <div class="ln">Stockflik</div>
       <div class="ls">ADMIN CONSOLE</div>
     </div>
@@ -380,9 +380,9 @@ select.fi3{cursor:pointer;}
     </div>
     <div class="fg">
       <label class="fl">Password</label>
-      <input type="password" class="fi" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" id="loginPw">
+      <input type="password" class="fi" placeholder="••••••••" id="loginPw">
     </div>
-    <button class="btn-login" onclick="doLogin()">Sign in to Admin â†’</button>
+    <button class="btn-login" onclick="doLogin()">Sign in to Admin →</button>
     
   </div>
 </div>
@@ -392,32 +392,32 @@ select.fi3{cursor:pointer;}
   <!-- Sidebar -->
   <div class="sb" id="sidebar">
     <div class="sb-logo">
-      <div class="sb-lm">â¬¡</div>
+      <div class="sb-lm">⬡</div>
       <span class="sb-ln">Stockflik</span>
     </div>
     <nav class="sb-nav">
       <span class="sb-sec">Overview</span>
-      <div class="sbi active" onclick="nav('dashboard',this)"><span class="sbi-icon">ðŸ“Š</span>Dashboard</div>
-      <div class="sbi" onclick="nav('contacts',this)"><span class="sbi-icon">ðŸ‘¥</span>Contacts</div>
-      <div class="sbi" onclick="nav('summaries',this)"><span class="sbi-icon">ðŸ“¨</span>Summaries</div>
+      <div class="sbi active" onclick="nav('dashboard',this)"><span class="sbi-icon">📊</span>Dashboard</div>
+      <div class="sbi" onclick="nav('contacts',this)"><span class="sbi-icon">👥</span>Contacts</div>
+      <div class="sbi" onclick="nav('summaries',this)"><span class="sbi-icon">📨</span>Summaries</div>
 
       <span class="sb-sec">Tools</span>
-      <div class="sbi" onclick="nav('poc',this)"><span class="sbi-icon">âš¡</span>POC Tool</div>
-      <div class="sbi" onclick="nav('ab',this)"><span class="sbi-icon">ðŸ§ª</span>A/B Testing</div>
-      <div class="sbi" onclick="nav('analytics',this)"><span class="sbi-icon">ðŸ“ˆ</span>Analytics</div>
+      <div class="sbi" onclick="nav('poc',this)"><span class="sbi-icon">⚡</span>POC Tool</div>
+      <div class="sbi" onclick="nav('ab',this)"><span class="sbi-icon">🧪</span>A/B Testing</div>
+      <div class="sbi" onclick="nav('analytics',this)"><span class="sbi-icon">📈</span>Analytics</div>
 
       <span class="sb-sec">System</span>
-      <div class="sbi" onclick="nav('config',this)"><span class="sbi-icon">âš™ï¸</span>Config</div>
-      <div class="sbi" onclick="nav('webhooks',this)"><span class="sbi-icon">ðŸ”Œ</span>Webhooks<span class="sbi-badge">1</span></div>
+      <div class="sbi" onclick="nav('config',this)"><span class="sbi-icon">⚙️</span>Config</div>
+      <div class="sbi" onclick="nav('webhooks',this)"><span class="sbi-icon">🔌</span>Webhooks<span class="sbi-badge">1</span></div>
     </nav>
     <div class="sb-foot">
       <div class="sb-user">
         <div class="sb-av">A</div>
-        <div><div class="sb-un">Aditya Sonar</div><div class="sb-ur">admin Â· CTO</div></div>
+        <div><div class="sb-un">Aditya Sonar</div><div class="sb-ur">admin · CTO</div></div>
       </div>
       <div style="margin-top:6px;">
-        <div class="sbi" style="font-size:11px;color:var(--t3);" onclick="toast('Opening public site...','â†—')">â†— Public Site</div>
-        <div class="sbi" style="font-size:11px;color:var(--red);" onclick="doLogout()">âŽ‹ Sign Out</div>
+        <div class="sbi" style="font-size:11px;color:var(--t3);" onclick="toast('Opening public site...','↗')">↗ Public Site</div>
+        <div class="sbi" style="font-size:11px;color:var(--red);" onclick="doLogout()">⎋ Sign Out</div>
       </div>
     </div>
   </div>
@@ -431,10 +431,10 @@ select.fi3{cursor:pointer;}
         <span class="bc-cur" id="bcCur">Dashboard</span>
       </div>
       <div class="tb-right">
-        <input type="text" class="tb-input" placeholder="ðŸ”  Search anything..." id="globalSearch">
-        <div class="tb-btn" title="Notifications" onclick="toast('No new notifications','ðŸ””')">ðŸ””</div>
-        <div class="tb-btn" title="Refresh" onclick="toast('Data refreshed','ðŸ”„')">ðŸ”„</div>
-        <button class="tb-send" onclick="sendNow()">â–¶ Send Now</button>
+        <input type="text" class="tb-input" placeholder="🔍  Search anything..." id="globalSearch">
+        <div class="tb-btn" title="Notifications" onclick="toast('No new notifications','🔔')">🔔</div>
+        <div class="tb-btn" title="Refresh" onclick="toast('Data refreshed','🔄')">🔄</div>
+        <button class="tb-send" onclick="sendNow()">▶ Send Now</button>
       </div>
     </div>
 
@@ -455,19 +455,19 @@ select.fi3{cursor:pointer;}
         <div class="ns">
           <div class="ns-l">
             <div class="ns-dot"></div>
-            <div><div class="ns-txt">Next scheduled send</div><div class="ns-time">08:00 AM Â· Asia/Kolkata Â· Tomorrow</div></div>
+            <div><div class="ns-txt">Next scheduled send</div><div class="ns-time">08:00 AM · Asia/Kolkata · Tomorrow</div></div>
           </div>
-          <button class="btn btn-p" onclick="sendNow()">â–¶ Send Now</button>
+          <button class="btn btn-p" onclick="sendNow()">▶ Send Now</button>
         </div>
         <div class="twocol">
           <div class="card">
-            <div class="card-h"><span class="card-title">Recent Activity</span><span class="card-action" onclick="nav('summaries',null)">View all â†’</span></div>
+            <div class="card-h"><span class="card-title">Recent Activity</span><span class="card-action" onclick="nav('summaries',null)">View all →</span></div>
             <div id="actFeed">
-            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">18 summaries sent â€” 100% delivered</div><div class="act-time">Today, 08:00 AM</div></div></div>
+            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">18 summaries sent — 100% delivered</div><div class="act-time">Today, 08:00 AM</div></div></div>
             <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">New subscriber: Rahul Sharma</div><div class="act-time">Yesterday, 3:42 PM</div></div></div>
-            <div class="act-item"><div class="act-dot act-r"></div><div><div class="act-txt">WhatsApp API token expired â€” re-auth needed</div><div class="act-time">Mar 23, 9:04 AM</div></div></div>
+            <div class="act-item"><div class="act-dot act-r"></div><div><div class="act-txt">WhatsApp API token expired — re-auth needed</div><div class="act-time">Mar 23, 9:04 AM</div></div></div>
             <div class="act-item"><div class="act-dot act-y"></div><div><div class="act-txt">Config updated: Claude model changed</div><div class="act-time">Mar 22, 11:30 AM</div></div></div>
-            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">20 summaries sent â€” 100% delivered</div><div class="act-time">Mar 22, 08:00 AM</div></div></div>
+            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">20 summaries sent — 100% delivered</div><div class="act-time">Mar 22, 08:00 AM</div></div></div>
             </div>
           </div>
           <div class="card">
@@ -478,7 +478,7 @@ select.fi3{cursor:pointer;}
               <div><div class="pb-label"><span>Free Tier Used</span><span style="color:var(--blue);">40%</span></div><div class="pb-track"><div class="pb-fill" style="width:40%;background:var(--blue);"></div></div></div>
               <div class="div"></div>
               <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Total messages</span><span>340</span></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Est. MRR</span><span style="color:var(--gold);">â‚¹1,800</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Est. MRR</span><span style="color:var(--gold);">₹1,800</span></div>
               <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Active since</span><span>Mar 1, 2026</span></div>
             </div>
           </div>
@@ -493,16 +493,16 @@ select.fi3{cursor:pointer;}
         </div>
         <div class="bulk">
           <span>Bulk:</span>
-          <button class="btn btn-g" onclick="toast('All paused','â¸')">â¸ Pause All</button>
-          <button class="btn btn-g" onclick="toast('All resumed','â–¶')">â–¶ Resume All</button>
-          <button class="btn btn-g" onclick="toast('Exported CSV','ðŸ“„')">â†“ Export CSV</button>
+          <button class="btn btn-g" onclick="toast('All paused','⏸')">⏸ Pause All</button>
+          <button class="btn btn-g" onclick="toast('All resumed','▶')">▶ Resume All</button>
+          <button class="btn btn-g" onclick="toast('Exported CSV','📄')">↓ Export CSV</button>
           <span style="margin-left:auto;color:var(--t3);">24 contacts total</span>
         </div>
         <div class="tw">
           <div class="t-header">
             <span class="t-title">All Contacts</span>
             <div class="t-acts">
-              <input type="text" class="fi2" placeholder="ðŸ”  Search..." style="width:160px;" oninput="filterContacts(this.value)">
+              <input type="text" class="fi2" placeholder="🔍  Search..." style="width:160px;" oninput="filterContacts(this.value)">
               <select class="fi2" onchange="filterByStatus(this.value)">
                 <option value="">All Status</option>
                 <option value="subscribed">Subscribed</option>
@@ -524,7 +524,7 @@ select.fi3{cursor:pointer;}
       <div class="tab-p" id="tab-summaries">
         <div class="ph">
           <div><div class="pt">Summaries</div><div class="pd">Full send history</div></div>
-          <button class="btn btn-g" onclick="toast('Exported','ðŸ“„')">â†“ Export</button>
+          <button class="btn btn-g" onclick="toast('Exported','📄')">↓ Export</button>
         </div>
         <div class="tw">
           <div class="t-header"><span class="t-title">Send History</span></div>
@@ -549,14 +549,14 @@ select.fi3{cursor:pointer;}
               <div class="fg2"><label class="fl2">Prompt Override (optional)</label>
                 <textarea class="fi3" style="min-height:80px;" placeholder="Leave blank to use Config prompt..."></textarea>
               </div>
-              <button class="btn btn-p btn-full" onclick="genPOC()">âš¡ Generate Preview</button>
+              <button class="btn btn-p btn-full" onclick="genPOC()">⚡ Generate Preview</button>
             </div>
             <div class="cc">
               <div class="cc-title">Generated Output</div>
               <div class="sumout" id="pocOut"><div class="spin-wrap" style="height:140px;background:var(--bg3);border-radius:8px;"><span style="font-size:11px;color:var(--t3);">Click Generate to see AI output</span></div></div>
               <div style="display:flex;gap:8px;margin-top:10px;">
-                <button class="btn btn-g" style="flex:1;justify-content:center;" onclick="copyPOC()">ðŸ“‹ Copy</button>
-                <button class="btn btn-p" style="flex:1;justify-content:center;" onclick="openMo('mo-sendtest')">ðŸ“¤ Send Test</button>
+                <button class="btn btn-g" style="flex:1;justify-content:center;" onclick="copyPOC()">📋 Copy</button>
+                <button class="btn btn-p" style="flex:1;justify-content:center;" onclick="openMo('mo-sendtest')">📤 Send Test</button>
               </div>
             </div>
           </div>
@@ -566,11 +566,11 @@ select.fi3{cursor:pointer;}
               <div class="phone-frame">
                 <div class="ph-notch"></div>
                 <div class="ph-wah">
-                  <div class="ph-av">â¬¡</div>
-                  <div><div class="ph-nm">Stockflik</div><div class="ph-st">â— Online</div></div>
+                  <div class="ph-av">⬡</div>
+                  <div><div class="ph-nm">Stockflik</div><div class="ph-st">● Online</div></div>
                 </div>
                 <div class="ph-bubble" id="pocPreview">
-                  <span class="ph-title">â¬¡ Stockflik Pre-Market Summary</span>
+                  <span class="ph-title">⬡ Stockflik Pre-Market Summary</span>
                   <div style="color:var(--t3);font-size:10px;margin-top:6px;">Generate to preview...</div>
                 </div>
               </div>
@@ -582,7 +582,7 @@ select.fi3{cursor:pointer;}
       <!-- AB TESTING -->
       <div class="tab-p" id="tab-ab">
         <div class="ph"><div><div class="pt">A/B Testing</div><div class="pd">Compare two prompts side by side</div></div>
-          <button class="btn btn-p" onclick="genBoth()">âš¡ Generate Both</button>
+          <button class="btn btn-p" onclick="genBoth()">⚡ Generate Both</button>
         </div>
         <div class="ab-grid">
           <div class="cc">
@@ -590,14 +590,14 @@ select.fi3{cursor:pointer;}
             <div class="fg2"><textarea class="fi3" id="paA" style="min-height:120px;">You are a financial analyst. Generate a concise Indian pre-market summary with global cues, Nifty outlook, top 3 sectors, FII/DII flows. Use emojis. Max 200 words.</textarea></div>
             <button class="btn btn-g" style="width:100%;justify-content:center;" onclick="genAB('a')">Generate A</button>
             <div class="sumout" id="abA" style="margin-top:10px;min-height:100px;"><div style="height:100px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--t3);background:var(--bg3);border-radius:8px;;">Output here</div></div>
-            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:8px;color:var(--blue);border-color:var(--blue);" onclick="usePromptA()">âœ“ Use Prompt A</button>
+            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:8px;color:var(--blue);border-color:var(--blue);" onclick="usePromptA()">✓ Use Prompt A</button>
           </div>
           <div class="cc">
             <div class="cc-title" style="color:var(--gold);">Prompt B</div>
             <div class="fg2"><textarea class="fi3" id="paB" style="min-height:120px;">You are a sharp market analyst. Create a data-driven pre-market brief. Focus on: overnight cues, Nifty levels (support/resistance), top 3 sector calls, FII vs DII. Direct, no fluff. Max 150 words.</textarea></div>
             <button class="btn btn-g" style="width:100%;justify-content:center;" onclick="genAB('b')">Generate B</button>
             <div class="sumout" id="abB" style="margin-top:10px;min-height:100px;"><div style="height:100px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--t3);background:var(--bg3);border-radius:8px;;">Output here</div></div>
-            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:8px;color:var(--gold);border-color:var(--gold);" onclick="usePromptB()">âœ“ Use Prompt B</button>
+            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:8px;color:var(--gold);border-color:var(--gold);" onclick="usePromptB()">✓ Use Prompt B</button>
           </div>
         </div>
       </div>
@@ -609,7 +609,7 @@ select.fi3{cursor:pointer;}
           <div class="sc gold"><div class="sc-lbl">Total Sent</div><div class="sc-val">340</div><div class="sc-ch">Since Mar 1</div></div>
           <div class="sc green"><div class="sc-lbl">Success Rate</div><div class="sc-val">96.2%</div><div class="sc-ch">+1.2% vs last wk</div></div>
           <div class="sc blue"><div class="sc-lbl">Avg/Day</div><div class="sc-val">17.8</div><div class="sc-sub">Growing</div></div>
-          <div class="sc purple"><div class="sc-lbl">Est. MRR</div><div class="sc-val">â‚¹1,800</div><div class="sc-ch">1.5x last month</div></div>
+          <div class="sc purple"><div class="sc-lbl">Est. MRR</div><div class="sc-val">₹1,800</div><div class="sc-ch">1.5x last month</div></div>
         </div>
         <div class="an-grid">
           <div class="cc">
@@ -636,7 +636,7 @@ select.fi3{cursor:pointer;}
       <div class="tab-p" id="tab-config">
         <div class="ph">
           <div><div class="pt">Configuration</div><div class="pd">AI engine, scheduler, templates and tier settings</div></div>
-          <button class="btn btn-p" onclick="saveConfig()">ðŸ’¾ Save All</button>
+          <button class="btn btn-p" onclick="saveConfig()">💾 Save All</button>
         </div>
         <div class="cfg">
           <div class="cc">
@@ -678,7 +678,7 @@ Keep it concise, data-driven, and actionable. Use emojis for readability.</texta
           <div class="cc">
             <div class="cc-title">Message Template</div>
             <div class="fg2"><label class="fl2">Format Template</label>
-              <textarea class="fi3" style="min-height:70px;">*Stockflik Pre-Market Summary* â¬¡
+              <textarea class="fi3" style="min-height:70px;">*Stockflik Pre-Market Summary* ⬡
 
 {summary}</textarea>
             </div>
@@ -693,7 +693,7 @@ Reply STOP to unsubscribe.</textarea>
             <div class="fg2"><label class="fl2">Access Token</label><input type="password" class="fi3" value="EAAxxxxxxxxxxxxxxx" placeholder="WhatsApp API Token"></div>
             <div class="fg2"><label class="fl2">Phone Number ID</label><input type="text" class="fi3" placeholder="123456789012345"></div>
             <div class="fg2"><label class="fl2">Business Account ID</label><input type="text" class="fi3" placeholder="987654321098765"></div>
-            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:4px;" onclick="toast('Connection tested â€” API responding âœ“','âœ…')">Test Connection</button>
+            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:4px;" onclick="toast('Connection tested — API responding ✓','✅')">Test Connection</button>
           </div>
         </div>
       </div>
@@ -704,7 +704,7 @@ Reply STOP to unsubscribe.</textarea>
           <div><div class="pt">Webhook Logs</div><div class="pd">WhatsApp API call history</div></div>
           <div style="display:flex;gap:8px;">
             <select class="fi2"><option>All Status</option><option>Success</option><option>Failed</option></select>
-            <button class="btn btn-g" onclick="toast('Logs cleared','ðŸ—‘')">Clear</button>
+            <button class="btn btn-g" onclick="toast('Logs cleared','🗑')">Clear</button>
           </div>
         </div>
         <div class="tw"><div id="webhookList"></div></div>
@@ -717,7 +717,7 @@ Reply STOP to unsubscribe.</textarea>
 <!-- MODALS -->
 <div class="mo" id="mo-add">
   <div class="mb">
-    <div class="mh"><div class="mt">Add Contact</div><div class="mc" onclick="closeMo('mo-add')">âœ•</div></div>
+    <div class="mh"><div class="mt">Add Contact</div><div class="mc" onclick="closeMo('mo-add')">✕</div></div>
     <div class="fgrid">
       <div class="fg2"><label class="fl2">First Name</label><input type="text" class="fi3" placeholder="Rahul"></div>
       <div class="fg2"><label class="fl2">Last Name</label><input type="text" class="fi3" placeholder="Sharma"></div>
@@ -734,7 +734,7 @@ Reply STOP to unsubscribe.</textarea>
 
 <div class="mo" id="mo-sendtest">
   <div class="mb">
-    <div class="mh"><div class="mt">Send Test Message</div><div class="mc" onclick="closeMo('mo-sendtest')">âœ•</div></div>
+    <div class="mh"><div class="mt">Send Test Message</div><div class="mc" onclick="closeMo('mo-sendtest')">✕</div></div>
     <div class="fg2"><label class="fl2">WhatsApp Number</label><input type="text" class="fi3" placeholder="+919876543210"></div>
     <div class="mf">
       <button class="btn btn-g" onclick="closeMo('mo-sendtest')">Cancel</button>
@@ -745,7 +745,7 @@ Reply STOP to unsubscribe.</textarea>
 
 <div class="mo" id="mo-preview">
   <div class="mb" style="width:500px;">
-    <div class="mh"><div class="mt">Summary Preview</div><div class="mc" onclick="closeMo('mo-preview')">âœ•</div></div>
+    <div class="mh"><div class="mt">Summary Preview</div><div class="mc" onclick="closeMo('mo-preview')">✕</div></div>
     <div class="sumout" id="previewContent" style="white-space:pre-wrap;"></div>
     <div class="mf"><button class="btn btn-g" onclick="closeMo('mo-preview')">Close</button></div>
   </div>
@@ -769,7 +769,7 @@ async function apiCall(endpoint, method = 'GET', body = null) {
     if (!res.ok) throw new Error(data.error || 'Request failed');
     return data;
   } catch(err) {
-    toast('Error: ' + err.message, 'âŒ');
+    toast('Error: ' + err.message, '❌');
     throw err;
   }
 }
@@ -784,54 +784,54 @@ const sumData=[
   {date:'Apr 11, 2026',sent:16,ok:16,fail:0,status:'success'},
   {date:'Apr 10, 2026',sent:15,ok:15,fail:0,status:'success'},
 ];
-const pocSample=`ðŸŒ *Global Markets*
-S&P Futures +0.41% Â· Nasdaq +0.62%
-Nikkei 225 +1.12% Â· Europe flat-to-positive
+const pocSample=`🌐 *Global Markets*
+S&P Futures +0.41% · Nasdaq +0.62%
+Nikkei 225 +1.12% · Europe flat-to-positive
 SGX Nifty: +45 pts gap-up open likely
 
-ðŸ“Š *Nifty 50 Outlook*
+📊 *Nifty 50 Outlook*
 Support: 22,150 | Resistance: 22,480
 Bias: Mildly Bullish
 Watch: 22,300 breakout confirmation
-RSI at 58 â€” room to move higher
+RSI at 58 — room to move higher
 
-ðŸ­ *Sectors to Watch*
-1. IT â€” US tech strong overnight, TCS key
-2. Banking â€” neutral RBI stance, HDFC 1,680
-3. FMCG â€” FII defensive buying continues
+🏭 *Sectors to Watch*
+1. IT — US tech strong overnight, TCS key
+2. Banking — neutral RBI stance, HDFC 1,680
+3. FMCG — FII defensive buying continues
 
-ðŸ’° *FII / DII Flows*
-FII Net: +â‚¹1,240 Cr (net buying â€” bullish)
-DII Net: +â‚¹892 Cr (supporting market)
+💰 *FII / DII Flows*
+FII Net: +₹1,240 Cr (net buying — bullish)
+DII Net: +₹892 Cr (supporting market)
 
-ðŸ“… *Events Today*
-India CPI at 05:30 PM Â· US Retail Sales 06:00 PM`;
+📅 *Events Today*
+India CPI at 05:30 PM · US Retail Sales 06:00 PM`;
 
-const abSampleA=`ðŸŒ Global cues positive overnight
-ðŸ“ˆ Nifty likely gap-up open (+0.3-0.5%)
-ðŸ¦ IT & Banking sectors in focus
-ðŸ’¹ FII buying continues â€” institutional bullish
-ðŸ“Š Key watch: 22,300 breakout = bull confirmation`;
+const abSampleA=`🌍 Global cues positive overnight
+📈 Nifty likely gap-up open (+0.3-0.5%)
+🏦 IT & Banking sectors in focus
+💹 FII buying continues — institutional bullish
+📊 Key watch: 22,300 breakout = bull confirmation`;
 
-const abSampleB=`NIFTY: 22,345 | Range: 22,150â€“22,480
+const abSampleB=`NIFTY: 22,345 | Range: 22,150–22,480
 SGX: +45 pts gap-up indicated
-FII: +â‚¹1,240Cr NET BUY | DII: +â‚¹892Cr
-Top: IT (strong) Â· BANK (neutral) Â· FMCG (buy)
-Trigger: 22,300 â†’ target 22,480`;
+FII: +₹1,240Cr NET BUY | DII: +₹892Cr
+Top: IT (strong) · BANK (neutral) · FMCG (buy)
+Trigger: 22,300 → target 22,480`;
 
 // ===== LOGIN =====
 async function doLogin() {
   const pw = document.getElementById('loginPw').value;
-  if (!pw) { toast('Enter password', 'âŒ'); return; }
+  if (!pw) { toast('Enter password', '❌'); return; }
   try {
     await apiCall('/api/admin/login', 'POST', { password: pw });
     localStorage.setItem('adminPass', pw);
     document.getElementById('login').classList.remove('show');
     document.getElementById('app').classList.add('show');
-    toast('Welcome back, Aditya ðŸ‘‹', 'âœ…');
+    toast('Welcome back, Aditya 👋', '✅');
     initAll();
   } catch(e) {
-    toast('Incorrect password', 'âŒ');
+    toast('Incorrect password', '❌');
   }
 }
 
@@ -865,7 +865,7 @@ function closeMo(id) { document.getElementById(id).classList.remove('open'); }
 document.querySelectorAll('.mo').forEach(m => m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); }));
 
 // ===== TOAST =====
-function toast(msg, icon='â¬¡') {
+function toast(msg, icon='⬡') {
   const box = document.getElementById('toastBox');
   const t = document.createElement('div');
   t.className = 'toast';
@@ -891,7 +891,7 @@ async function loadDashboard() {
       feed.innerHTML = activity.map(a => `
         <div class="act-item">
           <div class="act-dot ${a.status==='sent'?'act-g':'act-r'}"></div>
-          <div><div class="act-txt">${a.name||a.phone} â€” ${a.status}</div>
+          <div><div class="act-txt">${a.name||a.phone} — ${a.status}</div>
           <div class="act-time">${new Date(a.sent_at).toLocaleTimeString('en-IN')}</div></div>
         </div>`).join('');
     }
@@ -900,10 +900,10 @@ async function loadDashboard() {
 
 // ===== SEND NOW =====
 async function sendNow() {
-  toast('Starting send job...', 'ðŸ“¤');
+  toast('Starting send job...', '📤');
   try {
     const res = await apiCall('/api/admin/send-now', 'POST');
-    toast(res.message || 'Job started!', 'âœ…');
+    toast(res.message || 'Job started!', '✅');
   } catch(e) {}
 }
 
@@ -921,7 +921,7 @@ function renderContacts(data) {
   const badgeMap = { paid:'bg-sub', subscribed:'bg-sub', free:'bg-free', paused:'bg-paused' };
   tbody.innerHTML = data.map(c => `
     <tr>
-      <td style="font-weight:600;">${c.name || 'â€”'}</td>
+      <td style="font-weight:600;">${c.name || '—'}</td>
       <td style="color:var(--t2);">${c.phone}</td>
       <td><span class="badge ${badgeMap[c.status]||'bg-free'}">${c.status}</span></td>
       <td>${c.summary_count || 0}</td>
@@ -949,13 +949,13 @@ async function deleteContact(id) {
   if (!confirm('Delete this contact?')) return;
   try {
     await apiCall('/api/admin/subscriber/' + id, 'DELETE');
-    toast('Contact deleted', 'ðŸ—‘');
+    toast('Contact deleted', '🗑');
     await loadContacts();
   } catch(e) {}
 }
 
 function editContact(id, name, phone, status) {
-  toast('Edit: ' + name, 'âœï¸');
+  toast('Edit: ' + name, '✏️');
 }
 
 async function addContact() {
@@ -965,11 +965,11 @@ async function addContact() {
   const email = document.querySelector('#mo-add input[type="email"]').value;
   const status = document.querySelector('#mo-add select').value;
   const name = (firstName + ' ' + lastName).trim();
-  if (!phone) { toast('Phone number required', 'âŒ'); return; }
+  if (!phone) { toast('Phone number required', '❌'); return; }
   try {
     await apiCall('/api/admin/subscriber', 'POST', { phone, name, email, status });
     closeMo('mo-add');
-    toast('Contact added âœ“', 'âœ…');
+    toast('Contact added ✓', '✅');
     await loadContacts();
   } catch(e) {}
 }
@@ -989,7 +989,7 @@ function renderSummaries() {
 }
 
 function showPreview(date) {
-  document.getElementById('previewContent').textContent = `â¬¡ Stockflik Pre-Market Summary â€” ${date}\n\n` + pocSample;
+  document.getElementById('previewContent').textContent = `⬡ Stockflik Pre-Market Summary — ${date}\n\n` + pocSample;
   openMo('mo-preview');
 }
 
@@ -1000,7 +1000,7 @@ async function loadSummaries() {
     tbody.innerHTML = data.map(s => `
       <tr>
         <td style="color:var(--t2);">${new Date(s.sent_at).toLocaleDateString('en-IN')}</td>
-        <td>${s.phone || 'â€”'}</td>
+        <td>${s.phone || '—'}</td>
         <td style="color:var(--green);">${s.status === 'sent' ? 1 : 0}</td>
         <td style="color:${s.status==='failed'?'var(--red)':'var(--t3)'};">${s.status === 'failed' ? 1 : 0}</td>
         <td><span class="badge ${s.status==='sent'?'bg-ok':'bg-fail'}">${s.status}</span></td>
@@ -1023,8 +1023,8 @@ async function loadWebhooks() {
       <div class="wh-item">
         <div class="wh-time">${new Date(w.created_at).toLocaleTimeString('en-IN')}</div>
         <div class="wh-body">
-          <div class="wh-ct">${w.phone || 'â€”'} <span style="color:var(--t3);font-size:10px;">[${w.event_type||'EVENT'}]</span></div>
-          <div class="wh-msg">${w.status || 'â€”'}</div>
+          <div class="wh-ct">${w.phone || '—'} <span style="color:var(--t3);font-size:10px;">[${w.event_type||'EVENT'}]</span></div>
+          <div class="wh-msg">${w.status || '—'}</div>
         </div>
         <span class="badge ${w.status==='delivered'?'bg-ok':'bg-fail'}">${w.status||'unknown'}</span>
       </div>`).join('');
@@ -1073,10 +1073,10 @@ async function genPOC() {
     const res = await apiCall('/api/admin/preview', 'POST',
       promptOverride ? { prompt_override: promptOverride } : {});
     out.textContent = res.message;
-    prev.innerHTML = `<span class="ph-title">â¬¡ Stockflik Pre-Market Brief</span>
+    prev.innerHTML = `<span class="ph-title">⬡ Stockflik Pre-Market Brief</span>
       <div style="font-size:10px;line-height:1.6;color:#dde1e7;white-space:pre-wrap;">${res.message.substring(0,400)}</div>
-      <div class="ph-ts">${new Date().toLocaleTimeString('en-IN')} âœ“âœ“</div>`;
-    toast('Summary generated âš¡', 'âœ…');
+      <div class="ph-ts">${new Date().toLocaleTimeString('en-IN')} ✓✓</div>`;
+    toast('Summary generated ⚡', '✅');
   } catch(e) {
     out.textContent = 'Generation failed. Check console.';
   }
@@ -1084,17 +1084,17 @@ async function genPOC() {
 
 function copyPOC() {
   const text = document.getElementById('pocOut').textContent;
-  navigator.clipboard.writeText(text).then(() => toast('Copied!', 'ðŸ“‹'));
+  navigator.clipboard.writeText(text).then(() => toast('Copied!', '📋'));
 }
 
 async function sendTestMsg() {
   const phone = document.querySelector('#mo-sendtest input').value;
   const message = document.getElementById('pocOut').textContent;
-  if (!phone || !message) { toast('Enter phone and generate message first', 'âŒ'); return; }
+  if (!phone || !message) { toast('Enter phone and generate message first', '❌'); return; }
   try {
     await apiCall('/api/admin/send-test', 'POST', { phone, message });
     closeMo('mo-sendtest');
-    toast('Test message sent!', 'ðŸ“¤');
+    toast('Test message sent!', '📤');
   } catch(e) {}
 }
 
@@ -1112,14 +1112,14 @@ function genAB(which) {
 async function genBoth() {
   const promptA = document.getElementById('paA').value;
   const promptB = document.getElementById('paB').value;
-  toast('Generating both prompts...', 'ðŸ§ª');
+  toast('Generating both prompts...', '🧪');
   document.getElementById('abA').innerHTML = '<div class="spin-wrap" style="height:100px;"><div class="spinner"></div></div>';
   document.getElementById('abB').innerHTML = '<div class="spin-wrap" style="height:100px;"><div class="spinner"></div></div>';
   try {
     const res = await apiCall('/api/admin/abtest', 'POST', { prompt_a: promptA, prompt_b: promptB });
     document.getElementById('abA').textContent = res.message_a;
     document.getElementById('abB').textContent = res.message_b;
-    toast('Both generated âœ“', 'âœ…');
+    toast('Both generated ✓', '✅');
   } catch(e) {}
 }
 
@@ -1127,7 +1127,7 @@ async function usePromptA() {
   const prompt = document.getElementById('paA').value;
   try {
     await apiCall('/api/admin/config', 'POST', { gemini_prompt: prompt });
-    toast('Prompt A set as active âœ“', 'âœ…');
+    toast('Prompt A set as active ✓', '✅');
   } catch(e) {}
 }
 
@@ -1135,7 +1135,7 @@ async function usePromptB() {
   const prompt = document.getElementById('paB').value;
   try {
     await apiCall('/api/admin/config', 'POST', { gemini_prompt: prompt });
-    toast('Prompt B set as active âœ“', 'âœ…');
+    toast('Prompt B set as active ✓', '✅');
   } catch(e) {}
 }
 
@@ -1146,7 +1146,7 @@ async function loadAnalytics() {
     const cards = document.querySelectorAll('#tab-analytics .sc-val');
     if (cards[0]) cards[0].textContent = data.total_sent || 0;
     if (cards[1]) cards[1].textContent = (data.success_rate || 0).toFixed(1) + '%';
-    if (cards[3]) cards[3].textContent = 'â‚¹' + (data.mrr || 0).toLocaleString('en-IN');
+    if (cards[3]) cards[3].textContent = '₹' + (data.mrr || 0).toLocaleString('en-IN');
     if (data.daily_sends && data.daily_sends.length) {
       buildChart('successChart', data.daily_sends.map(d => d.success), 'var(--green)', '');
     }
@@ -1167,7 +1167,7 @@ async function loadConfig() {
     const sendTimeInput = document.querySelector('#tab-config input[type="time"]');
     if (sendTimeInput && cfg.send_time) sendTimeInput.value = cfg.send_time;
     const whatsappToken = document.querySelector('#tab-config input[type="password"]');
-    if (whatsappToken) whatsappToken.placeholder = 'Saved in .env file â€” change there';
+    if (whatsappToken) whatsappToken.placeholder = 'Saved in .env file — change there';
   } catch(e) {}
 }
 
@@ -1182,7 +1182,7 @@ async function saveConfig() {
       send_time: sendTime,
       gemini_prompt: geminiPrompt
     });
-    toast('Config saved âœ“', 'ðŸ’¾');
+    toast('Config saved ✓', '💾');
   } catch(e) {}
 }
 
@@ -1213,4 +1213,3 @@ if (localStorage.getItem('adminPass')) {
 </script>
 </body>
 </html>
-
