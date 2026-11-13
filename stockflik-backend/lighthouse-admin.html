@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stockflik Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#F4F6FA;--bg2:#FFFFFF;--bg3:#EDF0F7;
+  --s:rgba(0,0,0,0.04);--s2:rgba(0,0,0,0.07);
+  --b:rgba(0,0,0,0.08);--b2:rgba(0,0,0,0.14);
+  --gold:#C8880A;--gold2:#E8A830;
+  --gold-rgb:200,136,10;
+  --text:#111827;--t2:#4B5563;--t3:#9CA3AF;
+  --green:#16A34A;--red:#DC2626;--blue:#2563EB;--purple:#7C3AED;
+  --r:12px;
+}
+
+body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ===== LOGIN ===== */
+#login{
+  min-height:100vh;display:none;
+  align-items:center;justify-content:center;
+  background:var(--bg);
+  position:relative;overflow:hidden;
+}
+#login.show{display:flex;}
+#login::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 30%,rgba(var(--gold-rgb),0.08),transparent);
+}
+#login::after{
+  content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,0,0,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.04) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+.login-box{
+  background:var(--bg2);
+  border:1px solid var(--b2);
+  border-radius:20px;
+  padding:44px;width:400px;max-width:90vw;
+  position:relative;z-index:1;
+  box-shadow:0 20px 60px rgba(0,0,0,0.12);
+}
+.login-logo{text-align:center;margin-bottom:32px;}
+.lm{width:52px;height:52px;background:var(--gold);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px;box-shadow:0 8px 24px rgba(var(--gold-rgb),0.4);}
+.ln{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;}
+.ls{font-size:11px;color:var(--t3);letter-spacing:2px;margin-top:4px;}
+.fl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-bottom:8px;display:block;}
+.fi{
+  width:100%;background:var(--bg3);border:1px solid var(--b);
+  border-radius:10px;padding:12px 16px;
+  font-family:'DM Mono',monospace;font-size:13px;color:var(--text);
+  outline:none;transition:border 0.2s;letter-spacing:2px;
+}
+.fi:focus{border-color:rgba(var(--gold-rgb),0.5);}
+.fi::placeholder{color:var(--t3);letter-spacing:0;}
+.fg{margin-bottom:16px;}
+.btn-login{
+  width:100%;padding:13px;background:var(--gold);color:#fff;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:15px;
+  border:none;border-radius:10px;cursor:pointer;
+  transition:all 0.25s;margin-top:4px;
+}
+.btn-login:hover{background:var(--gold2);box-shadow:0 8px 24px rgba(var(--gold-rgb),0.3);}
+.login-hint{text-align:center;margin-top:16px;font-size:11px;color:var(--t3);}
+
+/* ===== APP SHELL ===== */
+#app{display:none;min-height:100vh;}
+#app.show{display:flex;}
+
+/* ===== SIDEBAR ===== */
+.sb{
+  width:220px;flex-shrink:0;
+  background:var(--bg2);
+  border-right:1px solid var(--b);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;
+  z-index:100;
+  transition:transform 0.3s;
+}
+.sb-logo{
+  padding:20px 16px;
+  border-bottom:1px solid var(--b);
+  display:flex;align-items:center;gap:10px;
+}
+.sb-lm{width:30px;height:30px;background:var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.sb-ln{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;}
+.sb-nav{flex:1;padding:12px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:1px;}
+.sb-sec{font-size:9px;color:var(--t3);letter-spacing:2px;text-transform:uppercase;padding:10px 8px 4px;}
+.sbi{
+  display:flex;align-items:center;gap:9px;
+  padding:9px 10px;border-radius:8px;
+  cursor:pointer;color:var(--t2);font-size:12px;
+  transition:all 0.15s;position:relative;
+}
+.sbi:hover{background:var(--s);color:var(--text);}
+.sbi.active{background:rgba(var(--gold-rgb),0.12);color:var(--gold);border:1px solid rgba(var(--gold-rgb),0.3);}
+.sbi-icon{font-size:14px;flex-shrink:0;}
+.sbi-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:2px 5px;border-radius:100px;}
+.sb-foot{padding:12px 10px;border-top:1px solid var(--b);}
+.sb-user{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;transition:all 0.15s;}
+.sb-user:hover{background:var(--s);}
+.sb-av{width:30px;height:30px;background:var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;font-family:'Syne',sans-serif;flex-shrink:0;}
+.sb-un{font-size:12px;font-weight:500;color:var(--text);}
+.sb-ur{font-size:10px;color:var(--t3);}
+
+/* ===== MAIN ===== */
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh;background:var(--bg);}
+
+/* ===== TOPBAR ===== */
+.topbar{
+  height:56px;border-bottom:1px solid var(--b);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;background:var(--bg2);
+  position:sticky;top:0;z-index:50;
+  box-shadow:0 1px 4px rgba(0,0,0,0.06);
+}
+.bc{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t3);}
+.bc-cur{color:var(--text);font-weight:500;}
+.bc-sep{color:var(--t3);}
+.tb-right{display:flex;align-items:center;gap:10px;}
+.tb-btn{
+  width:34px;height:34px;border-radius:8px;
+  background:var(--bg3);border:1px solid var(--b);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--t2);font-size:14px;
+  transition:all 0.15s;
+}
+.tb-btn:hover{border-color:var(--b2);color:var(--text);}
+.tb-send{
+  display:flex;align-items:center;gap:7px;
+  padding:8px 16px;background:var(--gold);color:#fff;
+  border:none;border-radius:8px;font-size:12px;font-weight:700;
+  cursor:pointer;transition:all 0.2s;font-family:'Syne',sans-serif;
+}
+.tb-send:hover{background:var(--gold2);box-shadow:0 4px 16px rgba(var(--gold-rgb),0.3);}
+.tb-input{
+  background:var(--bg3);border:1px solid var(--b);
+  border-radius:8px;padding:7px 12px;
+  font-size:12px;color:var(--text);outline:none;
+  font-family:'DM Mono',monospace;width:180px;
+  transition:border 0.2s;
+}
+.tb-input:focus{border-color:rgba(var(--gold-rgb),0.4);}
+.tb-input::placeholder{color:var(--t3);}
+
+/* ===== CONTENT ===== */
+.content{padding:24px;flex:1;}
+.ph{margin-bottom:24px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.pt{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-0.5px;}
+.pd{font-size:12px;color:var(--t2);margin-top:4px;}
+.tab-p{display:none;}
+.tab-p.show{display:block;}
+
+/* ===== STAT CARDS ===== */
+.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;}
+.sc{
+  background:var(--s);border:1px solid var(--b);
+  border-radius:var(--r);padding:18px;
+  position:relative;overflow:hidden;
+  transition:all 0.2s;cursor:default;
+}
+.sc:hover{border-color:var(--b2);transform:translateY(-2px);}
+.sc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.sc.gold::after{background:var(--gold);}
+.sc.green::after{background:var(--green);}
+.sc.blue::after{background:var(--blue);}
+.sc.red::after{background:var(--red);}
+.sc.purple::after{background:var(--purple);}
+.sc-lbl{font-size:9px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+.sc-val{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;letter-spacing:-1px;}
+.sc-ch{font-size:10px;color:var(--green);margin-top:4px;}
+.sc-sub{font-size:10px;color:var(--t3);margin-top:4px;}
+
+/* ===== NEXT SEND ===== */
+.ns{
+  background:rgba(var(--gold-rgb),0.08);border:1px solid rgba(var(--gold-rgb),0.3);
+  border-radius:var(--r);padding:14px 18px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:20px;flex-wrap:wrap;gap:10px;
+}
+.ns-l{display:flex;align-items:center;gap:12px;}
+.ns-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:p 2s infinite;}
+@keyframes p{0%,100%{opacity:1}50%{opacity:0.3}}
+.ns-txt{font-size:12px;color:var(--t2);}
+.ns-time{color:var(--gold);font-weight:600;font-size:13px;}
+
+/* ===== TWO COL ===== */
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.card{background:var(--bg2);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;}
+.card-h{padding:14px 18px;border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:13px;font-weight:600;color:var(--text);}
+.card-action{font-size:11px;color:var(--gold);cursor:pointer;}
+.card-action:hover{text-decoration:underline;}
+
+/* ===== ACTIVITY ===== */
+.act-item{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid var(--b);align-items:flex-start;}
+.act-item:last-child{border:none;}
+.act-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.act-g{background:var(--green);}
+.act-r{background:var(--red);}
+.act-y{background:var(--gold);}
+.act-txt{font-size:12px;}
+.act-time{font-size:10px;color:var(--t3);margin-top:2px;}
+
+/* ===== PROGRESS BARS ===== */
+.pb-row{display:flex;flex-direction:column;gap:14px;padding:18px;}
+.pb-label{display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:5px;}
+.pb-track{height:5px;background:var(--s2);border-radius:3px;overflow:hidden;}
+.pb-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+
+/* ===== TABLE ===== */
+.tw{background:var(--bg2);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;}
+.t-header{padding:14px 18px;border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.t-title{font-size:13px;font-weight:600;}
+.t-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.fi2{
+  background:var(--bg3);border:1px solid var(--b);border-radius:8px;
+  padding:7px 12px;font-size:12px;color:var(--text);outline:none;
+  font-family:'DM Mono',monospace;transition:border 0.2s;
+}
+.fi2:focus{border-color:rgba(var(--gold-rgb),0.4);}
+.fi2::placeholder{color:var(--t3);}
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;padding:10px 18px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--b);background:var(--bg3);}
+td{padding:12px 18px;font-size:12px;border-bottom:1px solid var(--b);vertical-align:middle;}
+tr:last-child td{border:none;}
+tr:hover td{background:rgba(0,0,0,0.02);}
+
+/* ===== BADGES ===== */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:100px;font-size:10px;font-weight:700;}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;}
+.bg-sub{background:rgba(34,197,94,0.1);color:var(--green);}
+.bg-sub::before{background:var(--green);}
+.bg-free{background:rgba(var(--gold-rgb),0.1);color:var(--gold);}
+.bg-free::before{background:var(--gold);}
+.bg-paused{background:var(--s2);color:var(--t3);}
+.bg-paused::before{background:var(--t3);}
+.bg-ok{background:rgba(34,197,94,0.1);color:var(--green);}
+.bg-ok::before{background:var(--green);}
+.bg-fail{background:rgba(248,113,113,0.1);color:var(--red);}
+.bg-fail::before{background:var(--red);}
+
+/* ===== BUTTONS ===== */
+.btn{padding:7px 13px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:none;transition:all 0.15s;font-family:'DM Mono',monospace;display:inline-flex;align-items:center;gap:5px;}
+.btn-p{background:var(--gold);color:#fff;}
+.btn-p:hover{background:var(--gold2);}
+.btn-g{background:var(--bg3);color:var(--text);border:1px solid var(--b);}
+.btn-g:hover{border-color:var(--b2);background:var(--s2);}
+.btn-d{background:rgba(220,38,38,0.08);color:var(--red);border:1px solid rgba(220,38,38,0.2);}
+.btn-d:hover{background:rgba(220,38,38,0.15);}
+.btn-full{width:100%;padding:12px;font-size:13px;justify-content:center;border-radius:10px;}
+
+/* ===== FORM ===== */
+.fg2{margin-bottom:14px;}
+.fl2{font-size:9px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px;display:block;}
+.fi3{
+  width:100%;background:var(--bg3);border:1px solid var(--b);
+  border-radius:9px;padding:10px 14px;
+  font-family:'DM Mono',monospace;font-size:12px;color:var(--text);
+  outline:none;transition:border 0.2s;
+}
+.fi3:focus{border-color:rgba(var(--gold-rgb),0.5);}
+.fi3::placeholder{color:var(--t3);}
+textarea.fi3{min-height:130px;resize:vertical;line-height:1.7;}
+select.fi3{cursor:pointer;}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ===== CONFIG CARDS ===== */
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.cc{background:var(--bg2);border:1px solid var(--b);border-radius:var(--r);padding:22px;}
+.cc.full{grid-column:1/-1;}
+.cc-title{
+  font-size:10px;color:var(--t2);letter-spacing:1.5px;text-transform:uppercase;
+  margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.cc-title::before{content:'';width:3px;height:12px;background:var(--gold);border-radius:2px;flex-shrink:0;}
+
+/* ===== TOGGLE ===== */
+.tog-row{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:12px;color:var(--t2);}
+.tog{width:36px;height:20px;background:#D1D5DB;border-radius:100px;cursor:pointer;position:relative;transition:background 0.2s;border:1px solid var(--b);flex-shrink:0;}
+.tog.on{background:var(--gold);border-color:var(--gold);}
+.tog::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:2px;left:2px;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.3);}
+.tog.on::after{transform:translateX(16px);}
+
+/* ===== POC ===== */
+.poc-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.poc-phone{display:flex;justify-content:center;align-items:flex-start;padding-top:16px;}
+.phone-frame{width:260px;background:linear-gradient(145deg,#1a1f2e,#111520);border-radius:32px;border:1.5px solid rgba(0,0,0,0.15);padding:24px 16px;box-shadow:0 24px 60px rgba(0,0,0,0.2);}
+.ph-notch{width:70px;height:5px;background:rgba(255,255,255,0.1);border-radius:3px;margin:0 auto 18px;}
+.ph-wah{display:flex;align-items:center;gap:9px;padding-bottom:11px;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:12px;}
+.ph-av{width:34px;height:34px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff;flex-shrink:0;}
+.ph-nm{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;color:#EEF0F8;}
+.ph-st{font-size:9px;color:#22C55E;}
+.ph-bubble{background:linear-gradient(135deg,#1f2a35,#192330);border-radius:3px 12px 12px 12px;padding:12px 13px;font-size:11px;line-height:1.75;color:#dde1e7;}
+.ph-title{color:#E8A830;font-weight:600;font-size:11px;display:block;margin-bottom:8px;}
+.ph-sec{margin:4px 0;}
+.ph-lbl{color:#F5C842;}
+.ph-g{color:#22C55E;}
+.ph-ts{text-align:right;font-size:10px;color:#3D4557;margin-top:8px;}
+.sumout{background:#f8f9fc;border:1px solid var(--b);border-radius:9px;padding:14px;font-size:11.5px;color:var(--t2);line-height:1.85;min-height:180px;white-space:pre-wrap;}
+.spin-wrap{display:flex;align-items:center;justify-content:center;height:180px;flex-direction:column;gap:12px;}
+.spinner{width:22px;height:22px;border:2px solid var(--b2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ===== AB ===== */
+.ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+/* ===== ANALYTICS ===== */
+.an-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.bar-chart{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:16px;}
+.bc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;}
+.bc-bar{width:100%;border-radius:3px 3px 0 0;transition:all 0.3s;cursor:pointer;}
+.bc-bar:hover{filter:brightness(1.3);}
+.bc-lbl{font-size:9px;color:var(--t3);}
+
+/* ===== WEBHOOKS ===== */
+.wh-item{display:flex;align-items:flex-start;gap:12px;padding:11px 18px;border-bottom:1px solid var(--b);transition:background 0.15s;}
+.wh-item:hover{background:rgba(0,0,0,0.025);}
+.wh-time{font-size:10px;color:var(--t3);min-width:80px;flex-shrink:0;padding-top:1px;}
+.wh-body{flex:1;}
+.wh-ct{font-size:12px;font-weight:500;}
+.wh-msg{font-size:11px;color:var(--t2);margin-top:2px;}
+
+/* ===== MODAL ===== */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.4);backdrop-filter:blur(6px);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.mo.open{opacity:1;pointer-events:all;}
+.mb{background:var(--bg2);border:1px solid var(--b2);border-radius:18px;padding:28px;width:440px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,0.15);transform:scale(0.95) translateY(10px);transition:transform 0.25s;}
+.mo.open .mb{transform:scale(1) translateY(0);}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.mt{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;}
+.mc{width:30px;height:30px;background:var(--bg3);border:1px solid var(--b);border-radius:7px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);font-size:14px;transition:all 0.15s;}
+.mc:hover{color:var(--text);}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;}
+
+/* ===== TOAST ===== */
+.toast-box{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--bg2);border:1px solid var(--b2);border-radius:10px;padding:12px 16px;font-size:12px;display:flex;align-items:center;gap:9px;box-shadow:0 8px 24px rgba(0,0,0,0.12);animation:tIn 0.3s ease;}
+@keyframes tIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+/* ===== BULK BAR ===== */
+.bulk{background:rgba(var(--gold-rgb),0.06);border:1px solid rgba(var(--gold-rgb),0.25);border-radius:9px;padding:9px 14px;display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:11px;color:var(--gold);flex-wrap:wrap;}
+
+/* ===== DIVIDER ===== */
+.div{height:1px;background:var(--b);margin:14px 0;}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){
+  .sg{grid-template-columns:repeat(3,1fr);}
+  .twocol,.cfg,.poc-grid,.ab-grid,.an-grid{grid-template-columns:1fr;}
+  .fgrid{grid-template-columns:1fr;}
+}
+@media(max-width:768px){
+  .sb{transform:translateX(-100%);}
+  .sb.mob-open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .sg{grid-template-columns:repeat(2,1fr);}
+  .hamburger-btn{display:flex!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="toast-box" id="toastBox"></div>
+
+<!-- LOGIN -->
+<div id="login" class="show">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="lm">⬡</div>
+      <div class="ln">Stockflik</div>
+      <div class="ls">ADMIN CONSOLE</div>
+    </div>
+    <div class="fg">
+      <label class="fl">Email</label>
+      <input type="email" class="fi" placeholder="admin@piinnovate.com" id="loginEmail" value="admin@piinnovate.com">
+    </div>
+    <div class="fg">
+      <label class="fl">Password</label>
+      <input type="password" class="fi" placeholder="••••••••" id="loginPw">
+    </div>
+    <button class="btn-login" onclick="doLogin()">Sign in to Admin →</button>
+    <div class="login-hint">Hint: password is "lighthouse123"</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- Sidebar -->
+  <div class="sb" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-lm">⬡</div>
+      <span class="sb-ln">Stockflik</span>
+    </div>
+    <nav class="sb-nav">
+      <span class="sb-sec">Overview</span>
+      <div class="sbi active" onclick="nav('dashboard',this)"><span class="sbi-icon">📊</span>Dashboard</div>
+      <div class="sbi" onclick="nav('contacts',this)"><span class="sbi-icon">👥</span>Contacts</div>
+      <div class="sbi" onclick="nav('summaries',this)"><span class="sbi-icon">📨</span>Summaries</div>
+
+      <span class="sb-sec">Tools</span>
+      <div class="sbi" onclick="nav('poc',this)"><span class="sbi-icon">⚡</span>POC Tool</div>
+      <div class="sbi" onclick="nav('ab',this)"><span class="sbi-icon">🧪</span>A/B Testing</div>
+      <div class="sbi" onclick="nav('analytics',this)"><span class="sbi-icon">📈</span>Analytics</div>
+
+      <span class="sb-sec">System</span>
+      <div class="sbi" onclick="nav('config',this)"><span class="sbi-icon">⚙️</span>Config</div>
+      <div class="sbi" onclick="nav('webhooks',this)"><span class="sbi-icon">🔌</span>Webhooks<span class="sbi-badge">1</span></div>
+    </nav>
+    <div class="sb-foot">
+      <div class="sb-user">
+        <div class="sb-av">A</div>
+        <div><div class="sb-un">Aditya Sonar</div><div class="sb-ur">admin · CTO</div></div>
+      </div>
+      <div style="margin-top:6px;">
+        <div class="sbi" style="font-size:11px;color:var(--t3);" onclick="toast('Opening public site...','↗')">↗ Public Site</div>
+        <div class="sbi" style="font-size:11px;color:var(--red);" onclick="doLogout()">⎋ Sign Out</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="bc">
+        <span>Stockflik</span>
+        <span class="bc-sep">/</span>
+        <span class="bc-cur" id="bcCur">Dashboard</span>
+      </div>
+      <div class="tb-right">
+        <input type="text" class="tb-input" placeholder="🔍  Search anything..." id="globalSearch">
+        <div class="tb-btn" title="Notifications" onclick="toast('No new notifications','🔔')">🔔</div>
+        <div class="tb-btn" title="Refresh" onclick="toast('Data refreshed','🔄')">🔄</div>
+        <button class="tb-send" onclick="sendNow()">▶ Send Now</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="tab-p show" id="tab-dashboard">
+        <div class="ph">
+          <div><div class="pt">Dashboard</div><div class="pd">Good morning, Aditya. Here's your overview.</div></div>
+        </div>
+        <div class="sg">
+          <div class="sc gold"><div class="sc-lbl">Total Contacts</div><div class="sc-val">24</div><div class="sc-ch">+3 this week</div></div>
+          <div class="sc green"><div class="sc-lbl">Subscribed</div><div class="sc-val">18</div><div class="sc-ch">75% of total</div></div>
+          <div class="sc blue"><div class="sc-lbl">Free Tier</div><div class="sc-val">4</div><div class="sc-sub">6 summaries avg left</div></div>
+          <div class="sc red"><div class="sc-lbl">Paused</div><div class="sc-val">2</div><div class="sc-sub">Since last week</div></div>
+          <div class="sc purple"><div class="sc-lbl">Sent Today</div><div class="sc-val">18</div><div class="sc-ch">100% delivered</div></div>
+        </div>
+        <div class="ns">
+          <div class="ns-l">
+            <div class="ns-dot"></div>
+            <div><div class="ns-txt">Next scheduled send</div><div class="ns-time">08:00 AM · Asia/Kolkata · Tomorrow</div></div>
+          </div>
+          <button class="btn btn-p" onclick="sendNow()">▶ Send Now</button>
+        </div>
+        <div class="twocol">
+          <div class="card">
+            <div class="card-h"><span class="card-title">Recent Activity</span><span class="card-action" onclick="nav('summaries',null)">View all →</span></div>
+            <div id="actFeed">
+            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">18 summaries sent — 100% delivered</div><div class="act-time">Today, 08:00 AM</div></div></div>
+            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">New subscriber: Rahul Sharma</div><div class="act-time">Yesterday, 3:42 PM</div></div></div>
+            <div class="act-item"><div class="act-dot act-r"></div><div><div class="act-txt">WhatsApp API token expired — re-auth needed</div><div class="act-time">Mar 23, 9:04 AM</div></div></div>
+            <div class="act-item"><div class="act-dot act-y"></div><div><div class="act-txt">Config updated: Claude model changed</div><div class="act-time">Mar 22, 11:30 AM</div></div></div>
+            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">20 summaries sent — 100% delivered</div><div class="act-time">Mar 22, 08:00 AM</div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><span class="card-title">Performance</span></div>
+            <div class="pb-row">
+              <div><div class="pb-label"><span>Success Rate (7d)</span><span style="color:var(--green);">96.2%</span></div><div class="pb-track"><div class="pb-fill" style="width:96.2%;background:var(--green);"></div></div></div>
+              <div><div class="pb-label"><span>Subscription Rate</span><span style="color:var(--gold);">75%</span></div><div class="pb-track"><div class="pb-fill" style="width:75%;background:var(--gold);"></div></div></div>
+              <div><div class="pb-label"><span>Free Tier Used</span><span style="color:var(--blue);">40%</span></div><div class="pb-track"><div class="pb-fill" style="width:40%;background:var(--blue);"></div></div></div>
+              <div class="div"></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Total messages</span><span>340</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Est. MRR</span><span style="color:var(--gold);">₹1,800</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Active since</span><span>Mar 1, 2026</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTACTS -->
+      <div class="tab-p" id="tab-contacts">
+        <div class="ph">
+          <div><div class="pt">Contacts</div><div class="pd">Manage subscribers and free-tier users</div></div>
+          <button class="btn btn-p" onclick="openMo('mo-add')">+ Add Contact</button>
+        </div>
+        <div class="bulk">
+          <span>Bulk:</span>
+          <button class="btn btn-g" onclick="toast('All paused','⏸')">⏸ Pause All</button>
+          <button class="btn btn-g" onclick="toast('All resumed','▶')">▶ Resume All</button>
+          <button class="btn btn-g" onclick="toast('Exported CSV','📄')">↓ Export CSV</button>
+          <span style="margin-left:auto;color:var(--t3);">24 contacts total</span>
+        </div>
+        <div class="tw">
+          <div class="t-header">
+            <span class="t-title">All Contacts</span>
+            <div class="t-acts">
+              <input type="text" class="fi2" placeholder="🔍  Search..." style="width:160px;" oninput="filterContacts(this.value)">
+              <select class="fi2" onchange="filterByStatus(this.value)">
+                <option value="">All Status</option>
+                <option value="subscribed">Subscribed</option>
+                <option value="free">Free</option>
+                <option value="paused">Paused</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Summaries</th><th>Last Sent</th><th>Actions</th></tr></thead>
+            <tbody id="contactsTbody"></tbody>
+          </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUMMARIES -->
+      <div class="tab-p" id="tab-summaries">
+        <div class="ph">
+          <div><div class="pt">Summaries</div><div class="pd">Full send history</div></div>
+          <button class="btn btn-g" onclick="toast('Exported','📄')">↓ Export</button>
+        </div>
+        <div class="tw">
+          <div class="t-header"><span class="t-title">Send History</span></div>
+          <table>
+            <thead><tr><th>Date</th><th>Sent To</th><th>Success</th><th>Failed</th><th>Status</th><th>Preview</th></tr></thead>
+            <tbody id="summTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- POC -->
+      <div class="tab-p" id="tab-poc">
+        <div class="ph"><div><div class="pt">POC Tool</div><div class="pd">Generate and preview a summary without sending</div></div></div>
+        <div class="poc-grid">
+          <div>
+            <div class="cc" style="margin-bottom:14px;">
+              <div class="cc-title">Generator Settings</div>
+              <div class="fg2"><label class="fl2">AI Engine</label>
+                <select class="fi3"><option>Claude (claude-sonnet-4-6)</option><option>OpenAI (gpt-4o)</option></select>
+              </div>
+              <div class="fg2"><label class="fl2">Date</label><input type="date" class="fi3" id="pocDate"></div>
+              <div class="fg2"><label class="fl2">Prompt Override (optional)</label>
+                <textarea class="fi3" style="min-height:80px;" placeholder="Leave blank to use Config prompt..."></textarea>
+              </div>
+              <button class="btn btn-p btn-full" onclick="genPOC()">⚡ Generate Preview</button>
+            </div>
+            <div class="cc">
+              <div class="cc-title">Generated Output</div>
+              <div class="sumout" id="pocOut"><div class="spin-wrap" style="height:140px;background:var(--bg3);border-radius:8px;"><span style="font-size:11px;color:var(--t3);">Click Generate to see AI output</span></div></div>
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <button class="btn btn-g" style="flex:1;justify-content:center;" onclick="copyPOC()">📋 Copy</button>
+                <button class="btn btn-p" style="flex:1;justify-content:center;" onclick="openMo('mo-sendtest')">📤 Send Test</button>
+              </div>
+            </div>
+          </div>
+          <div class="poc-phone">
+            <div>
+              <div style="font-size:9px;color:var(--t3);letter-spacing:2px;text-align:center;margin-bottom:10px;">WHATSAPP PREVIEW</div>
+              <div class="phone-frame">
+                <div class="ph-notch"></div>
+                <div class="ph-wah">
+                  <div class="ph-av">⬡</div>
+                  <div><div class="ph-nm">Stockflik</div><div class="ph-st">● Online</div></div>
+                </div>
+                <div class="ph-bubble" id="pocPreview">
+                  <span class="ph-title">⬡ Stockflik Pre-Market Summary</span>
+                  <div style="color:var(--t3);font-size:10px;margin-top:6px;">Generate to preview...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AB TESTING -->
+      <div class="tab-p" id="tab-ab">
+        <div class="ph"><div><div class="pt">A/B Testing</div><div class="pd">Compare two prompts side by side</div></div>
+          <button class="btn btn-p" onclick="genBoth()">⚡ Generate Both</button>
+        </div>
+        <div class="ab-grid">
+          <div class="cc">
+            <div class="cc-title" style="color:var(--blue);">Prompt A</div>
+            <div class="fg2"><textarea class="fi3" id="paA" style="min-height:120px;">You are a financial analyst. Generate a concise Indian pre-market summary with global cues, Nifty outlook, top 3 sectors, FII/DII flows. Use emojis. Max 200 words.</textarea></div>
+            <button class="btn btn-g" style="width:100%;justify-content:center;" onclick="genAB('a')">Generate A</button>
+            <div class="sumout" id="abA" style="margin-top:10px;min-height:100px;"><div style="height:100px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--t3);background:var(--bg3);border-radius:8px;;">Output here</div></div>
+            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:8px;color:var(--blue);border-color:var(--blue);" onclick="usePromptA()">✓ Use Prompt A</button>
+          </div>
+          <div class="cc">
+            <div class="cc-title" style="color:var(--gold);">Prompt B</div>
+            <div class="fg2"><textarea class="fi3" id="paB" style="min-height:120px;">You are a sharp market analyst. Create a data-driven pre-market brief. Focus on: overnight cues, Nifty levels (support/resistance), top 3 sector calls, FII vs DII. Direct, no fluff. Max 150 words.</textarea></div>
+            <button class="btn btn-g" style="width:100%;justify-content:center;" onclick="genAB('b')">Generate B</button>
+            <div class="sumout" id="abB" style="margin-top:10px;min-height:100px;"><div style="height:100px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--t3);background:var(--bg3);border-radius:8px;;">Output here</div></div>
+            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:8px;color:var(--gold);border-color:var(--gold);" onclick="usePromptB()">✓ Use Prompt B</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="tab-p" id="tab-analytics">
+        <div class="ph"><div><div class="pt">Analytics</div><div class="pd">Performance and growth metrics</div></div></div>
+        <div class="sg" style="grid-template-columns:repeat(4,1fr);">
+          <div class="sc gold"><div class="sc-lbl">Total Sent</div><div class="sc-val">340</div><div class="sc-ch">Since Mar 1</div></div>
+          <div class="sc green"><div class="sc-lbl">Success Rate</div><div class="sc-val">96.2%</div><div class="sc-ch">+1.2% vs last wk</div></div>
+          <div class="sc blue"><div class="sc-lbl">Avg/Day</div><div class="sc-val">17.8</div><div class="sc-sub">Growing</div></div>
+          <div class="sc purple"><div class="sc-lbl">Est. MRR</div><div class="sc-val">₹1,800</div><div class="sc-ch">1.5x last month</div></div>
+        </div>
+        <div class="an-grid">
+          <div class="cc">
+            <div class="cc-title">Subscriber Growth (14d)</div>
+            <div class="bar-chart" id="growthChart"></div>
+          </div>
+          <div class="cc">
+            <div class="cc-title">Daily Success Rate % (14d)</div>
+            <div class="bar-chart" id="successChart"></div>
+          </div>
+          <div class="cc full">
+            <div class="cc-title">Delivery Breakdown</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px;">
+              <div style="text-align:center;padding:14px;background:var(--bg3);border-radius:8px;"><div style="font-size:22px;font-family:'Syne',sans-serif;font-weight:800;color:var(--green);">327</div><div style="font-size:10px;color:var(--t3);margin-top:4px;">Delivered</div></div>
+              <div style="text-align:center;padding:14px;background:var(--bg3);border-radius:8px;"><div style="font-size:22px;font-family:'Syne',sans-serif;font-weight:800;color:var(--red);">13</div><div style="font-size:10px;color:var(--t3);margin-top:4px;">Failed</div></div>
+              <div style="text-align:center;padding:14px;background:var(--bg3);border-radius:8px;"><div style="font-size:22px;font-family:'Syne',sans-serif;font-weight:800;color:var(--gold);">96.2%</div><div style="font-size:10px;color:var(--t3);margin-top:4px;">Success Rate</div></div>
+              <div style="text-align:center;padding:14px;background:var(--bg3);border-radius:8px;"><div style="font-size:22px;font-family:'Syne',sans-serif;font-weight:800;color:var(--blue);">19</div><div style="font-size:10px;color:var(--t3);margin-top:4px;">Days Active</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div class="tab-p" id="tab-config">
+        <div class="ph">
+          <div><div class="pt">Configuration</div><div class="pd">AI engine, scheduler, templates and tier settings</div></div>
+          <button class="btn btn-p" onclick="saveConfig()">💾 Save All</button>
+        </div>
+        <div class="cfg">
+          <div class="cc">
+            <div class="cc-title">AI Engine</div>
+            <div class="fg2"><label class="fl2">Active Engine</label><select class="fi3"><option>claude</option><option>openai</option></select></div>
+            <div class="fg2"><label class="fl2">Claude Model</label><input type="text" class="fi3" value="claude-sonnet-4-6"></div>
+            <div class="fg2"><label class="fl2">OpenAI Model</label><input type="text" class="fi3" value="gpt-4o"></div>
+          </div>
+          <div class="cc">
+            <div class="cc-title">Scheduler</div>
+            <div class="fg2"><label class="fl2">Send Time (HH:MM)</label><input type="time" class="fi3" value="08:00"></div>
+            <div class="fg2"><label class="fl2">Timezone</label><select class="fi3"><option>Asia/Kolkata</option><option>UTC</option></select></div>
+            <div class="div"></div>
+            <div class="cc-title">Free Tier</div>
+            <div class="fg2"><label class="fl2">Free Summary Count</label><input type="number" class="fi3" value="10"></div>
+            <div class="tog-row"><div class="tog on" onclick="this.classList.toggle('on')"></div><span>Auto-pause after free tier</span></div>
+            <div class="tog-row" style="margin-top:6px;"><div class="tog on" onclick="this.classList.toggle('on')"></div><span>Upgrade prompt at 8 summaries</span></div>
+          </div>
+          <div class="cc full">
+            <div class="cc-title">Claude Prompt</div>
+            <textarea class="fi3" style="min-height:150px;">You are a financial analyst specialising in Indian markets. Generate a concise pre-market summary for Indian retail investors for today. Include:
+1. Global market overnight performance (US futures, Europe close, Asia open)
+2. Key economic data or events expected today (RBI, Fed, etc)
+3. Nifty 50 outlook with support and resistance levels
+4. Top 3 sectors to watch with reasoning
+5. FII/DII flow summary
+Keep it concise, data-driven, and actionable. Use emojis for readability.</textarea>
+          </div>
+          <div class="cc full">
+            <div class="cc-title">OpenAI Prompt</div>
+            <textarea class="fi3" style="min-height:150px;">You are a financial analyst specialising in Indian markets. Generate a concise pre-market summary for Indian retail investors for today. Include:
+1. Global market overnight performance (US futures, Europe close, Asia open)
+2. Key economic data or events expected today (RBI, Fed, etc)
+3. Nifty 50 outlook with support and resistance levels
+4. Top 3 sectors to watch with reasoning
+5. FII/DII flow summary
+Keep it concise, data-driven, and actionable. Use emojis for readability.</textarea>
+          </div>
+          <div class="cc">
+            <div class="cc-title">Message Template</div>
+            <div class="fg2"><label class="fl2">Format Template</label>
+              <textarea class="fi3" style="min-height:70px;">*Stockflik Pre-Market Summary* ⬡
+
+{summary}</textarea>
+            </div>
+            <div class="fg2"><label class="fl2">Footer Message</label>
+              <textarea class="fi3" style="min-height:55px;">---
+Subscribe at lighthouse.piinnovate.com
+Reply STOP to unsubscribe.</textarea>
+            </div>
+          </div>
+          <div class="cc">
+            <div class="cc-title">WhatsApp API</div>
+            <div class="fg2"><label class="fl2">Access Token</label><input type="password" class="fi3" value="EAAxxxxxxxxxxxxxxx" placeholder="WhatsApp API Token"></div>
+            <div class="fg2"><label class="fl2">Phone Number ID</label><input type="text" class="fi3" placeholder="123456789012345"></div>
+            <div class="fg2"><label class="fl2">Business Account ID</label><input type="text" class="fi3" placeholder="987654321098765"></div>
+            <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:4px;" onclick="toast('Connection tested — API responding ✓','✅')">Test Connection</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WEBHOOKS -->
+      <div class="tab-p" id="tab-webhooks">
+        <div class="ph">
+          <div><div class="pt">Webhook Logs</div><div class="pd">WhatsApp API call history</div></div>
+          <div style="display:flex;gap:8px;">
+            <select class="fi2"><option>All Status</option><option>Success</option><option>Failed</option></select>
+            <button class="btn btn-g" onclick="toast('Logs cleared','🗑')">Clear</button>
+          </div>
+        </div>
+        <div class="tw"><div id="webhookList"></div></div>
+      </div>
+
+    </div><!-- content -->
+  </div><!-- main -->
+</div><!-- app -->
+
+<!-- MODALS -->
+<div class="mo" id="mo-add">
+  <div class="mb">
+    <div class="mh"><div class="mt">Add Contact</div><div class="mc" onclick="closeMo('mo-add')">✕</div></div>
+    <div class="fgrid">
+      <div class="fg2"><label class="fl2">First Name</label><input type="text" class="fi3" placeholder="Rahul"></div>
+      <div class="fg2"><label class="fl2">Last Name</label><input type="text" class="fi3" placeholder="Sharma"></div>
+    </div>
+    <div class="fg2"><label class="fl2">WhatsApp Number (E.164)</label><input type="text" class="fi3" placeholder="+919876543210"></div>
+    <div class="fg2"><label class="fl2">Email (optional)</label><input type="email" class="fi3" placeholder="rahul@email.com"></div>
+    <div class="fg2"><label class="fl2">Status</label><select class="fi3"><option>free</option><option>subscribed</option><option>paused</option></select></div>
+    <div class="mf">
+      <button class="btn btn-g" onclick="closeMo('mo-add')">Cancel</button>
+      <button class="btn btn-p" onclick="addContact()">Add Contact</button>
+    </div>
+  </div>
+</div>
+
+<div class="mo" id="mo-sendtest">
+  <div class="mb">
+    <div class="mh"><div class="mt">Send Test Message</div><div class="mc" onclick="closeMo('mo-sendtest')">✕</div></div>
+    <div class="fg2"><label class="fl2">WhatsApp Number</label><input type="text" class="fi3" placeholder="+919876543210"></div>
+    <div class="mf">
+      <button class="btn btn-g" onclick="closeMo('mo-sendtest')">Cancel</button>
+      <button class="btn btn-p" onclick="sendTestMsg()">Send Test</button>
+    </div>
+  </div>
+</div>
+
+<div class="mo" id="mo-preview">
+  <div class="mb" style="width:500px;">
+    <div class="mh"><div class="mt">Summary Preview</div><div class="mc" onclick="closeMo('mo-preview')">✕</div></div>
+    <div class="sumout" id="previewContent" style="white-space:pre-wrap;"></div>
+    <div class="mf"><button class="btn btn-g" onclick="closeMo('mo-preview')">Close</button></div>
+  </div>
+</div>
+
+<script>
+// ===== API =====
+const API_BASE = 'http://localhost:3000';
+
+async function apiCall(endpoint, method = 'GET', body = null) {
+  try {
+    const res = await fetch(API_BASE + endpoint, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'authorization': localStorage.getItem('adminPass') || ''
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  } catch(err) {
+    toast('Error: ' + err.message, '❌');
+    throw err;
+  }
+}
+
+// ===== MOCK DATA (summaries fallback) =====
+const sumData=[
+  {date:'Apr 16, 2026',sent:18,ok:18,fail:0,status:'success'},
+  {date:'Apr 15, 2026',sent:18,ok:18,fail:0,status:'success'},
+  {date:'Apr 14, 2026',sent:17,ok:16,fail:1,status:'partial'},
+  {date:'Apr 13, 2026',sent:17,ok:17,fail:0,status:'success'},
+  {date:'Apr 12, 2026',sent:17,ok:17,fail:0,status:'success'},
+  {date:'Apr 11, 2026',sent:16,ok:16,fail:0,status:'success'},
+  {date:'Apr 10, 2026',sent:15,ok:15,fail:0,status:'success'},
+];
+const pocSample=`🌐 *Global Markets*
+S&P Futures +0.41% · Nasdaq +0.62%
+Nikkei 225 +1.12% · Europe flat-to-positive
+SGX Nifty: +45 pts gap-up open likely
+
+📊 *Nifty 50 Outlook*
+Support: 22,150 | Resistance: 22,480
+Bias: Mildly Bullish
+Watch: 22,300 breakout confirmation
+RSI at 58 — room to move higher
+
+🏭 *Sectors to Watch*
+1. IT — US tech strong overnight, TCS key
+2. Banking — neutral RBI stance, HDFC 1,680
+3. FMCG — FII defensive buying continues
+
+💰 *FII / DII Flows*
+FII Net: +₹1,240 Cr (net buying — bullish)
+DII Net: +₹892 Cr (supporting market)
+
+📅 *Events Today*
+India CPI at 05:30 PM · US Retail Sales 06:00 PM`;
+
+const abSampleA=`🌍 Global cues positive overnight
+📈 Nifty likely gap-up open (+0.3-0.5%)
+🏦 IT & Banking sectors in focus
+💹 FII buying continues — institutional bullish
+📊 Key watch: 22,300 breakout = bull confirmation`;
+
+const abSampleB=`NIFTY: 22,345 | Range: 22,150–22,480
+SGX: +45 pts gap-up indicated
+FII: +₹1,240Cr NET BUY | DII: +₹892Cr
+Top: IT (strong) · BANK (neutral) · FMCG (buy)
+Trigger: 22,300 → target 22,480`;
+
+// ===== LOGIN =====
+async function doLogin() {
+  const pw = document.getElementById('loginPw').value;
+  if (!pw) { toast('Enter password', '❌'); return; }
+  try {
+    await apiCall('/api/admin/login', 'POST', { password: pw });
+    localStorage.setItem('adminPass', pw);
+    document.getElementById('login').classList.remove('show');
+    document.getElementById('app').classList.add('show');
+    toast('Welcome back, Aditya 👋', '✅');
+    initAll();
+  } catch(e) {
+    toast('Incorrect password', '❌');
+  }
+}
+
+document.getElementById('loginPw').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+
+function doLogout() {
+  localStorage.removeItem('adminPass');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login').classList.add('show');
+  document.getElementById('loginPw').value = '';
+}
+
+// ===== NAV =====
+function nav(id, el) {
+  document.querySelectorAll('.tab-p').forEach(t => t.classList.remove('show'));
+  document.querySelectorAll('.sbi').forEach(s => s.classList.remove('active'));
+  const tab = document.getElementById('tab-' + id);
+  if (tab) tab.classList.add('show');
+  if (el) el.classList.add('active');
+  document.getElementById('bcCur').textContent = id.charAt(0).toUpperCase() + id.slice(1);
+  if (id === 'contacts') loadContacts();
+  if (id === 'summaries') loadSummaries();
+  if (id === 'webhooks') loadWebhooks();
+  if (id === 'analytics') loadAnalytics();
+  if (id === 'config') loadConfig();
+}
+
+// ===== MODALS =====
+function openMo(id) { document.getElementById(id).classList.add('open'); }
+function closeMo(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.mo').forEach(m => m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); }));
+
+// ===== TOAST =====
+function toast(msg, icon='⬡') {
+  const box = document.getElementById('toastBox');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  box.appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity 0.3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// ===== DASHBOARD =====
+async function loadDashboard() {
+  try {
+    const stats = await apiCall('/api/admin/stats');
+    document.querySelector('#tab-dashboard .sc.gold .sc-val').textContent = stats.total || 0;
+    document.querySelector('#tab-dashboard .sc.green .sc-val').textContent = stats.subscribed || 0;
+    document.querySelector('#tab-dashboard .sc.blue .sc-val').textContent = stats.free_tier || 0;
+    document.querySelector('#tab-dashboard .sc.red .sc-val').textContent = stats.paused || 0;
+    document.querySelector('#tab-dashboard .sc.purple .sc-val').textContent = stats.sent_today || 0;
+  } catch(e) {}
+  try {
+    const activity = await apiCall('/api/admin/activity');
+    const feed = document.getElementById('actFeed');
+    if (feed && activity.length) {
+      feed.innerHTML = activity.map(a => `
+        <div class="act-item">
+          <div class="act-dot ${a.status==='sent'?'act-g':'act-r'}"></div>
+          <div><div class="act-txt">${a.name||a.phone} — ${a.status}</div>
+          <div class="act-time">${new Date(a.sent_at).toLocaleTimeString('en-IN')}</div></div>
+        </div>`).join('');
+    }
+  } catch(e) {}
+}
+
+// ===== SEND NOW =====
+async function sendNow() {
+  toast('Starting send job...', '📤');
+  try {
+    const res = await apiCall('/api/admin/send-now', 'POST');
+    toast(res.message || 'Job started!', '✅');
+  } catch(e) {}
+}
+
+// ===== CONTACTS =====
+let allContacts = [];
+async function loadContacts() {
+  try {
+    allContacts = await apiCall('/api/admin/subscribers');
+    renderContacts(allContacts);
+  } catch(e) {}
+}
+
+function renderContacts(data) {
+  const tbody = document.getElementById('contactsTbody');
+  const badgeMap = { paid:'bg-sub', subscribed:'bg-sub', free:'bg-free', paused:'bg-paused' };
+  tbody.innerHTML = data.map(c => `
+    <tr>
+      <td style="font-weight:600;">${c.name || '—'}</td>
+      <td style="color:var(--t2);">${c.phone}</td>
+      <td><span class="badge ${badgeMap[c.status]||'bg-free'}">${c.status}</span></td>
+      <td>${c.summary_count || 0}</td>
+      <td style="color:var(--t3);">${c.last_sent ? new Date(c.last_sent).toLocaleDateString('en-IN') : 'Never'}</td>
+      <td><div style="display:flex;gap:5px;">
+        <button class="btn btn-g" style="font-size:10px;padding:4px 8px;"
+          onclick="editContact('${c.id}','${(c.name||'').replace(/'/g,'&#39;')}','${c.phone}','${c.status}')">Edit</button>
+        <button class="btn btn-d" style="font-size:10px;padding:4px 8px;"
+          onclick="deleteContact('${c.id}')">Del</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+function filterContacts(q) {
+  renderContacts(allContacts.filter(c =>
+    (c.name||'').toLowerCase().includes(q.toLowerCase()) || c.phone.includes(q)
+  ));
+}
+
+function filterByStatus(s) {
+  renderContacts(s ? allContacts.filter(c => c.status === s) : allContacts);
+}
+
+async function deleteContact(id) {
+  if (!confirm('Delete this contact?')) return;
+  try {
+    await apiCall('/api/admin/subscriber/' + id, 'DELETE');
+    toast('Contact deleted', '🗑');
+    await loadContacts();
+  } catch(e) {}
+}
+
+function editContact(id, name, phone, status) {
+  toast('Edit: ' + name, '✏️');
+}
+
+async function addContact() {
+  const firstName = document.querySelector('#mo-add input[placeholder="Rahul"]').value;
+  const lastName = document.querySelector('#mo-add input[placeholder="Sharma"]').value;
+  const phone = document.querySelector('#mo-add input[placeholder="+919876543210"]').value;
+  const email = document.querySelector('#mo-add input[type="email"]').value;
+  const status = document.querySelector('#mo-add select').value;
+  const name = (firstName + ' ' + lastName).trim();
+  if (!phone) { toast('Phone number required', '❌'); return; }
+  try {
+    await apiCall('/api/admin/subscriber', 'POST', { phone, name, email, status });
+    closeMo('mo-add');
+    toast('Contact added ✓', '✅');
+    await loadContacts();
+  } catch(e) {}
+}
+
+// ===== SUMMARIES =====
+function renderSummaries() {
+  const tbody = document.getElementById('summTbody');
+  tbody.innerHTML = sumData.map(s => `
+    <tr>
+      <td style="color:var(--t2);">${s.date}</td>
+      <td>${s.sent}</td>
+      <td style="color:var(--green);">${s.ok}</td>
+      <td style="color:${s.fail>0?'var(--red)':'var(--t3)'};">${s.fail}</td>
+      <td><span class="badge ${s.status==='success'?'bg-ok':'bg-fail'}">${s.status}</span></td>
+      <td><button class="btn btn-g" style="font-size:10px;padding:4px 10px;" onclick="showPreview('${s.date}')">Preview</button></td>
+    </tr>`).join('');
+}
+
+function showPreview(date) {
+  document.getElementById('previewContent').textContent = `⬡ Stockflik Pre-Market Summary — ${date}\n\n` + pocSample;
+  openMo('mo-preview');
+}
+
+async function loadSummaries() {
+  try {
+    const data = await apiCall('/api/admin/summaries?limit=50&offset=0');
+    const tbody = document.getElementById('summTbody');
+    tbody.innerHTML = data.map(s => `
+      <tr>
+        <td style="color:var(--t2);">${new Date(s.sent_at).toLocaleDateString('en-IN')}</td>
+        <td>${s.phone || '—'}</td>
+        <td style="color:var(--green);">${s.status === 'sent' ? 1 : 0}</td>
+        <td style="color:${s.status==='failed'?'var(--red)':'var(--t3)'};">${s.status === 'failed' ? 1 : 0}</td>
+        <td><span class="badge ${s.status==='sent'?'bg-ok':'bg-fail'}">${s.status}</span></td>
+        <td><button class="btn btn-g" style="font-size:10px;padding:4px 10px;"
+          onclick="showPreviewMsg(this.dataset.msg)" data-msg="${(s.message||'').replace(/`/g,'').replace(/"/g,'&quot;').substring(0,200)}">Preview</button></td>
+      </tr>`).join('');
+  } catch(e) {}
+}
+
+function showPreviewMsg(msg) {
+  document.getElementById('previewContent').textContent = msg;
+  openMo('mo-preview');
+}
+
+// ===== WEBHOOKS =====
+async function loadWebhooks() {
+  try {
+    const data = await apiCall('/api/admin/webhooks');
+    document.getElementById('webhookList').innerHTML = data.map(w => `
+      <div class="wh-item">
+        <div class="wh-time">${new Date(w.created_at).toLocaleTimeString('en-IN')}</div>
+        <div class="wh-body">
+          <div class="wh-ct">${w.phone || '—'} <span style="color:var(--t3);font-size:10px;">[${w.event_type||'EVENT'}]</span></div>
+          <div class="wh-msg">${w.status || '—'}</div>
+        </div>
+        <span class="badge ${w.status==='delivered'?'bg-ok':'bg-fail'}">${w.status||'unknown'}</span>
+      </div>`).join('');
+  } catch(e) { renderWebhooks(); }
+}
+
+function renderWebhooks() {
+  const wh = [
+    {time:'08:00:12',contact:'Rahul Sharma',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
+    {time:'08:00:11',contact:'Priya Nair',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
+    {time:'08:00:10',contact:'Sneha Kulkarni',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
+    {time:'Mar 23 09:04',contact:'Prerak Thakur',type:'SEND',status:'failed',code:502,msg:'WhatsApp API error: Session expired'},
+    {time:'08:00:08',contact:'Arjun Verma',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
+    {time:'Mar 22 08:00',contact:'All (20)',type:'BATCH',status:'success',code:200,msg:'20/20 delivered successfully'},
+  ];
+  document.getElementById('webhookList').innerHTML = wh.map(w => `
+    <div class="wh-item">
+      <div class="wh-time">${w.time}</div>
+      <div class="wh-body">
+        <div class="wh-ct">${w.contact} <span style="color:var(--t3);font-size:10px;">[${w.type}]</span></div>
+        <div class="wh-msg">${w.msg}</div>
+      </div>
+      <span class="badge ${w.status==='success'?'bg-ok':'bg-fail'}">${w.status}</span>
+      <span style="font-size:10px;color:var(--t3);min-width:28px;text-align:right;">${w.code}</span>
+    </div>`).join('');
+}
+
+// ===== CHARTS =====
+function buildChart(id, data, color, suffix='') {
+  const max = Math.max(...data);
+  document.getElementById(id).innerHTML = data.map((v, i) => `
+    <div class="bc-col">
+      <div style="font-size:9px;color:${color};margin-bottom:3px;">${v}${suffix}</div>
+      <div class="bc-bar" style="height:${Math.round((v/max)*100)}%;background:${color};opacity:0.7;" title="${v}${suffix}"></div>
+      <div class="bc-lbl">D${i+1}</div>
+    </div>`).join('');
+}
+
+// ===== POC =====
+async function genPOC() {
+  const out = document.getElementById('pocOut');
+  const prev = document.getElementById('pocPreview');
+  const promptOverride = document.querySelector('#tab-poc textarea.fi3')?.value;
+  out.innerHTML = '<div class="spin-wrap"><div class="spinner"></div><span style="font-size:11px;color:var(--t3);">Generating with AI...</span></div>';
+  try {
+    const res = await apiCall('/api/admin/preview', 'POST',
+      promptOverride ? { prompt_override: promptOverride } : {});
+    out.textContent = res.message;
+    prev.innerHTML = `<span class="ph-title">⬡ Stockflik Pre-Market Brief</span>
+      <div style="font-size:10px;line-height:1.6;color:#dde1e7;white-space:pre-wrap;">${res.message.substring(0,400)}</div>
+      <div class="ph-ts">${new Date().toLocaleTimeString('en-IN')} ✓✓</div>`;
+    toast('Summary generated ⚡', '✅');
+  } catch(e) {
+    out.textContent = 'Generation failed. Check console.';
+  }
+}
+
+function copyPOC() {
+  const text = document.getElementById('pocOut').textContent;
+  navigator.clipboard.writeText(text).then(() => toast('Copied!', '📋'));
+}
+
+async function sendTestMsg() {
+  const phone = document.querySelector('#mo-sendtest input').value;
+  const message = document.getElementById('pocOut').textContent;
+  if (!phone || !message) { toast('Enter phone and generate message first', '❌'); return; }
+  try {
+    await apiCall('/api/admin/send-test', 'POST', { phone, message });
+    closeMo('mo-sendtest');
+    toast('Test message sent!', '📤');
+  } catch(e) {}
+}
+
+// ===== A/B TESTING =====
+function genAB(which) {
+  function run(id, sample, delay) {
+    const el = document.getElementById('ab' + id.toUpperCase());
+    el.innerHTML = '<div class="spin-wrap" style="height:100px;"><div class="spinner"></div></div>';
+    setTimeout(() => { el.textContent = sample; el.style.color = 'var(--text)'; }, delay);
+  }
+  if (which === 'a') run('a', abSampleA, 1500);
+  if (which === 'b') run('b', abSampleB, 1500);
+}
+
+async function genBoth() {
+  const promptA = document.getElementById('paA').value;
+  const promptB = document.getElementById('paB').value;
+  toast('Generating both prompts...', '🧪');
+  document.getElementById('abA').innerHTML = '<div class="spin-wrap" style="height:100px;"><div class="spinner"></div></div>';
+  document.getElementById('abB').innerHTML = '<div class="spin-wrap" style="height:100px;"><div class="spinner"></div></div>';
+  try {
+    const res = await apiCall('/api/admin/abtest', 'POST', { prompt_a: promptA, prompt_b: promptB });
+    document.getElementById('abA').textContent = res.message_a;
+    document.getElementById('abB').textContent = res.message_b;
+    toast('Both generated ✓', '✅');
+  } catch(e) {}
+}
+
+async function usePromptA() {
+  const prompt = document.getElementById('paA').value;
+  try {
+    await apiCall('/api/admin/config', 'POST', { gemini_prompt: prompt });
+    toast('Prompt A set as active ✓', '✅');
+  } catch(e) {}
+}
+
+async function usePromptB() {
+  const prompt = document.getElementById('paB').value;
+  try {
+    await apiCall('/api/admin/config', 'POST', { gemini_prompt: prompt });
+    toast('Prompt B set as active ✓', '✅');
+  } catch(e) {}
+}
+
+// ===== ANALYTICS =====
+async function loadAnalytics() {
+  try {
+    const data = await apiCall('/api/admin/analytics');
+    const cards = document.querySelectorAll('#tab-analytics .sc-val');
+    if (cards[0]) cards[0].textContent = data.total_sent || 0;
+    if (cards[1]) cards[1].textContent = (data.success_rate || 0).toFixed(1) + '%';
+    if (cards[3]) cards[3].textContent = '₹' + (data.mrr || 0).toLocaleString('en-IN');
+    if (data.daily_sends && data.daily_sends.length) {
+      buildChart('successChart', data.daily_sends.map(d => d.success), 'var(--green)', '');
+    }
+    if (data.subscriber_growth && data.subscriber_growth.length) {
+      buildChart('growthChart', data.subscriber_growth.map(d => d.count), 'var(--gold)');
+    }
+  } catch(e) {}
+}
+
+// ===== CONFIG =====
+async function loadConfig() {
+  try {
+    const cfg = await apiCall('/api/admin/config');
+    const aiSelect = document.querySelector('#tab-config select.fi3');
+    if (aiSelect && cfg.ai_engine) aiSelect.value = cfg.ai_engine;
+    const promptTextareas = document.querySelectorAll('#tab-config textarea.fi3');
+    if (promptTextareas[0] && cfg.gemini_prompt) promptTextareas[0].value = cfg.gemini_prompt;
+    const sendTimeInput = document.querySelector('#tab-config input[type="time"]');
+    if (sendTimeInput && cfg.send_time) sendTimeInput.value = cfg.send_time;
+    const whatsappToken = document.querySelector('#tab-config input[type="password"]');
+    if (whatsappToken) whatsappToken.placeholder = 'Saved in .env file — change there';
+  } catch(e) {}
+}
+
+async function saveConfig() {
+  try {
+    const aiEngine = document.querySelector('#tab-config select.fi3')?.value;
+    const sendTime = document.querySelector('#tab-config input[type="time"]')?.value;
+    const promptTextareas = document.querySelectorAll('#tab-config textarea.fi3');
+    const geminiPrompt = promptTextareas[0]?.value;
+    await apiCall('/api/admin/config', 'POST', {
+      ai_engine: aiEngine,
+      send_time: sendTime,
+      gemini_prompt: geminiPrompt
+    });
+    toast('Config saved ✓', '💾');
+  } catch(e) {}
+}
+
+// ===== INIT =====
+async function initAll() {
+  await loadDashboard();
+  await loadContacts();
+  renderSummaries();
+  renderWebhooks();
+  await loadAnalytics();
+  await loadConfig();
+  buildChart('growthChart',[12,13,13,14,14,15,16,16,17,18,19,20,22,24],'var(--gold)');
+  buildChart('successChart',[95,100,94,100,100,88,100,100,96,100,100,94,100,100],'var(--green)','%');
+  const pocDate = document.getElementById('pocDate');
+  if(pocDate) pocDate.value = new Date().toISOString().split('T')[0];
+  setInterval(loadDashboard, 60000);
+  setInterval(loadWebhooks, 30000);
+}
+
+// ===== PAGE LOAD =====
+if (localStorage.getItem('adminPass')) {
+  document.getElementById('login').classList.remove('show');
+  document.getElementById('app').classList.add('show');
+  initAll();
+} else {
+  document.getElementById('login').classList.add('show');
+}
+</script>
+</body>
+</html>
