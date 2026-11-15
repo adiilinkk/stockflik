@@ -294,17 +294,12 @@ router.post('/verify', async (req, res) => {
 
 // ── GET /api/payment/status/:phone ───────────────────────────────────────────
 
-router.get('/status/:phone', async (req, res) => {
+router.get('/status/:phone', requireAuth, async (req, res) => {
   try {
-    const phone = req.params.phone;
-    if (!validatePhone(phone)) {
-      return res.status(400).json({ success: false, error: 'Invalid phone' });
-    }
-
-    const subscriber = await getSubscriberByPhone(phone);
-    if (!subscriber || subscriber.status === 'deleted') {
-      return res.status(404).json({ success: false, error: 'Not found' });
-    }
+    // Keep the legacy URL shape for compatibility, but never use its phone as
+    // proof of identity. The session middleware supplies the account owner.
+    const subscriber = req.subscriber;
+    const phone = subscriber.phone;
 
     const payments = await getPaymentsForPhone(phone, 10);
 
