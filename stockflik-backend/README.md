@@ -1,12 +1,12 @@
 # Stockflik Backend
 
-AI-powered Indian stock market insights delivered via WhatsApp. Built with Node.js, Supabase, Google Gemini, and the WhatsApp Business API.
+AI-powered Indian stock market insights delivered privately over Telegram, with the existing WhatsApp integration retained. Built with Node.js, Supabase, Google Gemini, and messaging APIs.
 
 ---
 
 ## What It Does
 
-- Sends daily AI-generated market summaries (NIFTY 50, top gainers/losers, sector trends) to subscribers via WhatsApp every weekday at market close
+- Sends daily AI-generated market summaries (NIFTY 50, top gainers/losers, sector trends) to opted-in Telegram chats every weekday at 8:15 AM IST
 - Handles subscriptions and payments via Razorpay
 - Responds to WhatsApp chat commands (STATUS, LATEST, STOP, HELP, etc.)
 - AI-powered chat replies for stock-related questions using Gemini
@@ -45,7 +45,8 @@ cp .env.example .env
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/app/apikey) |
 | `WHATSAPP_TOKEN` | Meta App Dashboard → WhatsApp → API Setup → Temporary or Permanent Token |
 | `WHATSAPP_PHONE_NUMBER_ID` | Meta App Dashboard → WhatsApp → API Setup → Phone Number ID |
-| `WHATSAPP_VERIFY_TOKEN` | Any random string you choose — used to verify the webhook with Meta |
+| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Random webhook handshake token; set the same value in Meta and Railway |
+| `WHATSAPP_APP_SECRET` | Meta App Secret used to validate webhook request signatures |
 | `SUPABASE_URL` | Supabase project → Settings → API → Project URL |
 | `SUPABASE_KEY` | Supabase project → Settings → API → `service_role` key (not anon) |
 | `RAZORPAY_KEY_ID` | Razorpay Dashboard → Settings → API Keys |
@@ -70,9 +71,22 @@ This creates the `subscribers`, `market_summaries`, `whatsapp_logs`, and `paymen
 In the Meta App Dashboard:
 
 1. Go to **WhatsApp → Configuration → Webhook**
-2. Set **Callback URL** to: `https://yourdomain.com/api/webhook/whatsapp`
-3. Set **Verify Token** to the same value as `WHATSAPP_VERIFY_TOKEN` in your `.env`
+2. Set **Callback URL** to: `https://yourdomain.com/` (the webhook is mounted at the application root)
+3. Set **Verify Token** to the same value as `WHATSAPP_WEBHOOK_VERIFY_TOKEN` in Railway
 4. Subscribe to the **messages** webhook field
+
+Set `WHATSAPP_WEBHOOK_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET` in the Railway service's Variables. Never place their values in source control or logs.
+
+### WhatsApp consent and message policy
+
+All WhatsApp categories require explicit recorded consent that discloses briefings, relevant account updates, and occasional promotional/referral messages. Unknown consent is denied, and STOP suppresses every category; a transactional or account label never bypasses opt-out. New users may leave the signup checkbox unchecked. Existing users can manage consent in the account portal or reply START/STOP in WhatsApp.
+
+| Category | Current senders | Consent | Template and 24-hour window |
+|---|---|---|---|
+| Marketing/promotional | Referral and winback sequences; admin test message | Explicit opt-in whose wording specifically includes promotional/referral messages; STOP always suppresses | Use an approved marketing template outside the customer-service window. Current free-form messages have no window check and may be rejected by Meta outside the window. |
+| Daily briefing | Weekday morning summary | Explicit WhatsApp opt-in; eligible free, paid, or unexpired trial status | Uses the configured approved briefing template, including outside the window. Verify the configured template is approved in Meta before enabling production delivery. |
+| Transactional/payment | Payment failed/halted notices, trial warnings/conversion, admin payment link | Explicit WhatsApp opt-in; STOP always suppresses; payment processing itself is independent of message delivery | Use an approved utility template outside the window. Current senders use free-form text and do not track the last inbound message, so delivery outside the window is not guaranteed. |
+| Account/security | Signup welcome/onboarding; no separate WhatsApp login-security sender found | Explicit WhatsApp opt-in; STOP always suppresses | Use an approved authentication or utility template outside the window. The current welcome sender is free-form and is not window-aware. OTP verification currently uses the existing non-WhatsApp OTP provider. |
 
 For local development, use [ngrok](https://ngrok.com):
 ```bash
@@ -266,3 +280,11 @@ server {
 ```
 
 Use Certbot for SSL: `sudo certbot --nginx -d yourdomain.com`
+
+## Telegram private delivery (staging rollout)
+
+Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` and `TELEGRAM_WEBHOOK_SECRET` in the hosting environment. Use a random `TELEGRAM_WEBHOOK_SECRET` of 32–256 letters, digits, underscores or hyphens. The webhook endpoint is `/api/telegram/webhook`; configure Telegram's `X-Telegram-Bot-Api-Secret-Token` with the same secret only during a separately approved rollout. Never commit or log these values.
+
+Apply `telegram_delivery_migration.sql` manually only after confirming the target Supabase project is staging and contains synthetic/test subscriber accounts. This implementation does not execute migrations or configure a live webhook. Account linking creates a short-lived hashed token, and connecting alone does not enable briefings; the user must explicitly enable them in the account portal or bot.
+
+In `STOCKFLIK_STAGING` mode Telegram outbound delivery and scheduled jobs are disabled. Use mocked API tests before any controlled staging delivery test. The summary scheduler remains weekdays at 8:15 AM Asia/Kolkata.

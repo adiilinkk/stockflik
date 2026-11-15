@@ -276,6 +276,34 @@ footer{
     <div id="status-detail" class="status-detail">Loading…</div>
   </div>
 
+  <!-- WhatsApp message preferences -->
+  <div class="card">
+    <h2>WhatsApp message preferences</h2>
+    <div class="sub">Choose whether Stockflik may send market briefings, relevant account updates, and occasional promotional or referral messages to your WhatsApp number. You can also reply STOP to any Stockflik WhatsApp message. This choice does not change your subscription or access.</div>
+    <div id="whatsapp-consent-status" class="status-detail" aria-live="polite">Loading preferences...</div>
+    <div class="danger-zone" style="margin-top:14px;">
+      <button id="btn-whatsapp-opt-in" class="btn-ghost" type="button">Enable WhatsApp messages</button>
+      <button id="btn-whatsapp-opt-out" class="btn-ghost btn-danger" type="button">Disable WhatsApp messages</button>
+    </div>
+    <div id="whatsapp-consent-msg" class="msg" aria-live="polite"></div>
+  </div>
+
+  <!-- Telegram delivery preferences -->
+  <div class="card">
+    <h2>Telegram market briefings</h2>
+    <div class="sub">Connect a private Telegram chat, then explicitly enable weekday market briefings. Pausing or disconnecting Telegram does not change your Stockflik subscription.</div>
+    <div id="telegram-status" class="status-detail" aria-live="polite">Loading Telegram preferences...</div>
+    <div class="danger-zone" style="margin-top:14px;">
+      <button id="telegram-connect" class="btn-ghost" type="button">Connect Telegram</button>
+      <button id="telegram-activate" class="btn-ghost" type="button">Enable daily briefings</button>
+      <button id="telegram-pause" class="btn-ghost" type="button">Pause briefings</button>
+      <button id="telegram-resume" class="btn-ghost" type="button">Resume briefings</button>
+      <button id="telegram-disconnect" class="btn-ghost btn-danger" type="button">Disconnect Telegram</button>
+    </div>
+    <a id="telegram-link" class="hidden" target="_blank" rel="noopener noreferrer">Open Telegram to connect</a>
+    <div id="telegram-msg" class="msg" aria-live="polite"></div>
+  </div>
+
   <!-- Upgrade card (free/trial only) -->
   <div id="upgrade-card" class="card upgrade-card hidden">
     <h2>Unlock full intelligence</h2>
@@ -492,6 +520,17 @@ footer{
   const profilePhone   = $('#profile-phone');
   const btnSaveProfile = $('#btn-profile-save');
   const profileMsg     = $('#profile-msg');
+  const whatsappConsentStatus = $('#whatsapp-consent-status');
+  const whatsappConsentMsg = $('#whatsapp-consent-msg');
+  const btnWhatsAppOptIn = $('#btn-whatsapp-opt-in');
+  const btnWhatsAppOptOut = $('#btn-whatsapp-opt-out');
+  const telegramStatus = $('#telegram-status');
+  const telegramMsg = $('#telegram-msg');
+  const telegramLink = $('#telegram-link');
+  const telegramButtons = {
+    connect: $('#telegram-connect'), activate: $('#telegram-activate'),
+    pause: $('#telegram-pause'), resume: $('#telegram-resume'), disconnect: $('#telegram-disconnect'),
+  };
 
   let currentSubscriber = null;
 
@@ -615,7 +654,88 @@ footer{
 
     loadRecentBriefs();
     loadPayments();
+    loadWhatsAppConsent();
+    loadTelegramPreferences();
   }
+
+  async function loadWhatsAppConsent() {
+    const { ok, data } = await api('/api/subscribe/whatsapp/consent');
+    if (!ok || !data.success) {
+      whatsappConsentStatus.textContent = 'Could not load WhatsApp preferences. Please refresh to try again.';
+      return;
+    }
+    const enabled = data.consent_status === 'opted_in';
+    whatsappConsentStatus.textContent = enabled
+      ? 'WhatsApp messages are enabled.'
+      : data.consent_status === 'opted_out'
+        ? 'WhatsApp messages are disabled.'
+        : 'You have not opted in to WhatsApp messages.';
+    btnWhatsAppOptIn.disabled = enabled;
+    btnWhatsAppOptOut.disabled = !enabled;
+  }
+
+  async function updateWhatsAppConsent(action) {
+    btnWhatsAppOptIn.disabled = true;
+    btnWhatsAppOptOut.disabled = true;
+    setMsg(whatsappConsentMsg, 'Saving...');
+    const { ok, data } = await api(`/api/subscribe/whatsapp/${action}`, { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(whatsappConsentMsg, data.error || 'Could not update WhatsApp preferences.', 'err');
+      await loadWhatsAppConsent();
+      return;
+    }
+    setMsg(whatsappConsentMsg, data.message, 'ok');
+    await loadWhatsAppConsent();
+  }
+
+  btnWhatsAppOptIn.addEventListener('click', () => updateWhatsAppConsent('opt-in'));
+  btnWhatsAppOptOut.addEventListener('click', () => updateWhatsAppConsent('opt-out'));
+
+  async function loadTelegramPreferences() {
+    const { ok, data } = await api('/api/telegram/preferences');
+    if (!ok || !data.success) {
+      telegramStatus.textContent = 'Could not load Telegram preferences. Please refresh to try again.';
+      return;
+    }
+    telegramStatus.textContent = !data.connected ? 'Telegram is not connected.' : data.briefing_enabled
+      ? 'Telegram is connected and daily briefings are enabled.'
+      : 'Telegram is connected; daily briefings are currently paused.';
+    telegramButtons.connect.classList.toggle('hidden', data.connected);
+    telegramButtons.activate.classList.toggle('hidden', !data.connected || data.briefing_enabled);
+    telegramButtons.pause.classList.toggle('hidden', !data.connected || !data.briefing_enabled);
+    telegramButtons.resume.classList.toggle('hidden', !data.connected || data.briefing_enabled);
+    telegramButtons.disconnect.classList.toggle('hidden', !data.connected);
+  }
+
+  telegramButtons.connect.addEventListener('click', async () => {
+    telegramLink.classList.add('hidden');
+    setMsg(telegramMsg, 'Creating a secure connection link...');
+    const { ok, data } = await api('/api/telegram/link', { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(telegramMsg, data.error || 'Could not create a Telegram link.', 'err');
+      return;
+    }
+    telegramLink.href = data.deep_link;
+    telegramLink.classList.remove('hidden');
+    setMsg(telegramMsg, 'Open Telegram and press Start. Briefings remain off until you enable them.', 'ok');
+  });
+
+  async function updateTelegramPreference(action) {
+    setMsg(telegramMsg, 'Updating Telegram preferences...');
+    const { ok, data } = await api(`/api/telegram/preferences/${action}`, { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(telegramMsg, data.error || 'Could not update Telegram preferences.', 'err');
+      return;
+    }
+    if (action === 'disconnect') telegramLink.classList.add('hidden');
+    setMsg(telegramMsg, action === 'disconnect' ? 'Telegram disconnected.' : `Telegram briefings ${action === 'pause' ? 'paused' : 'enabled'}.`, 'ok');
+    await loadTelegramPreferences();
+  }
+
+  telegramButtons.activate.addEventListener('click', () => updateTelegramPreference('activate'));
+  telegramButtons.pause.addEventListener('click', () => updateTelegramPreference('pause'));
+  telegramButtons.resume.addEventListener('click', () => updateTelegramPreference('resume'));
+  telegramButtons.disconnect.addEventListener('click', () => updateTelegramPreference('disconnect'));
 
   function showLogin() {
     dashboard.classList.add('hidden');
@@ -767,6 +887,7 @@ footer{
     profileName.value  = data.subscriber.name  || '';
     profileEmail.value = data.subscriber.email || '';
     loadPayments();
+    loadTelegramPreferences();
   }
 
   // ─────────────────────────────────────────────────────────────────────────

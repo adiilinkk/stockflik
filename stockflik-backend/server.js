@@ -1,4 +1,11 @@
 require('dotenv').config();
+const { isStagingMode, validateStagingConfiguration, registerScheduledJobs } = require('./services/stagingMode');
+try {
+  validateStagingConfiguration();
+} catch (err) {
+  console.error(`[startup] ${err.message}`);
+  process.exit(1);
+}
 const path = require('path');
 const express    = require('express');
 const cors       = require('cors');
@@ -9,11 +16,14 @@ const rateLimit  = require('express-rate-limit');
 
 const subscribeRouter    = require('./routes/subscribe');
 const adminRouter        = require('./routes/admin');
-const webhookRouter      = require('./routes/webhook');
+const { router: webhookRouter } = require('./routes/webhook');
 const statsRouter        = require('./routes/stats');
 const { router: paymentRouter, webhookHandler: razorpayWebhookHandler } = require('./routes/payment');
 const { router: authRouter, referralRouter } = require('./routes/auth');
+const { router: telegramRouter } = require('./routes/telegram');
 const { logRequest }     = require('./services/db');
+const { startPasswordResetWorker } = require('./services/passwordResetWorker');
+const { start: startTelegramRetryWorker } = require('./services/telegramRetryWorker');
 const { runMorningSummary }   = require('./jobs/sendSummary');
 const {
   runHourlyTrialCheck,
@@ -22,6 +32,11 @@ const {
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
+
+if (isStagingMode()) {
+  console.log('[startup] STOCKFLIK_STAGING enabled; 2Factor, WhatsApp, scheduled jobs, and payment integrations are disabled.');
+  console.log('[startup] Telegram delivery is also disabled.');
+}
 
 // Trust the first hop (load balancer / reverse proxy) so req.ip + rate-limit
 // keys see the real client IP, not the LB.
@@ -47,6 +62,7 @@ const CORS_ALLOWLIST = new Set([
   'http://localhost:3000',
   'http://127.0.0.1:3000',
 ]);
+if (isStagingMode()) CORS_ALLOWLIST.add('http://127.0.0.1:3101');
 
 app.use(
   cors({
@@ -66,13 +82,19 @@ app.use(morgan('dev'));
 
 app.post(
   '/api/payment/webhook',
+  ...(isStagingMode() ? [(req, res) => res.status(503).json({ success: false, error: 'Payments are disabled in staging mode.' })] : []),
   express.raw({ type: 'application/json' }),
   razorpayWebhookHandler
 );
 
 // ── Body parsing + body size limit (10kb) ────────────────────────────────────
 
-app.use(express.json({ limit: '10kb' }));
+app.use(express.json({
+  limit: '10kb',
+  verify(req, res, buffer) {
+    if (req.path === '/' || req.path === '/webhook') req.rawBody = Buffer.from(buffer);
+  },
+}));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 
 // ── Content-Type validation for POST routes ──────────────────────────────────
@@ -107,11 +129,17 @@ const subscribeLimiter = rl(15 * 60 * 1000,       5, 'subscribe');
 const paymentLimiter   = rl(15 * 60 * 1000,      10, 'payment');
 const adminLimiter     = rl(15 * 60 * 1000,      20, 'admin');
 const authLimiter      = rl(15 * 60 * 1000,      30, 'auth');
+const passwordResetRequestLimiter = rl(60 * 60 * 1000, 5, 'password reset request');
+const passwordResetVerifyLimiter  = rl(15 * 60 * 1000, 10, 'password reset verification');
+const telegramAccountLimiter = rl(15 * 60 * 1000, 20, 'telegram account settings');
 
 // Targeted signup/login limiters take precedence by mount order.
-app.use('/api/auth/signup', signupLimiter);
-app.use('/api/auth/login',  loginLimiter);
-app.use('/api/auth',        authLimiter);
+app.use('/api/auth/request-otp', signupLimiter);
+app.use('/api/auth/verify-otp', loginLimiter);
+app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/password-reset/request-otp', passwordResetRequestLimiter);
+app.use('/api/auth/password-reset/verify-otp', passwordResetVerifyLimiter);
+app.use('/api/auth', authLimiter);
 
 // ── Health check (no rate limit) ─────────────────────────────────────────────
 
@@ -127,6 +155,7 @@ app.get('/health', (req, res) => {
 // Runs after express.json so we can capture phone from body if present.
 
 app.use('/api/payment', (req, res, next) => {
+  if (isStagingMode()) return res.status(503).json({ success: false, error: 'Payments are disabled in staging mode.' });
   const xfwd = req.headers['x-forwarded-for'];
   const ip   = (typeof xfwd === 'string' && xfwd.length)
     ? xfwd.split(',')[0].trim()
@@ -154,6 +183,9 @@ app.use('/api/stats',    statsRouter);
 app.use('/api/admin',    adminLimiter, adminRouter);
 app.use('/api/payment',  paymentLimiter, paymentRouter);
 app.use('/api/subscribe', subscribeLimiter, subscribeRouter);
+app.use('/api/telegram/link', telegramAccountLimiter);
+app.use('/api/telegram/preferences', telegramAccountLimiter);
+app.use('/api/telegram', telegramRouter);
 // Root handler: GET / serves the landing page UNLESS this is Meta's verification
 // handshake (which carries hub.mode). Meta GETs fall through to the webhook
 // router below; everything else gets the static landing page.
@@ -183,52 +215,50 @@ app.use((err, req, res, next) => {
 
 // ── Cron job — weekdays 8:15 AM IST ──────────────────────────────────────────
 
-cron.schedule(
-  '15 8 * * 1-5',
-  async () => {
-    try {
-      await runMorningSummary();
-    } catch (err) {
-      console.error('[cron] runMorningSummary failed:', err.message);
-    }
+const jobsStarted = registerScheduledJobs(cron, [
+  {
+    expression: '15 8 * * 1-5',
+    handler: async () => {
+      try { await runMorningSummary(); }
+      catch (err) { console.error('[cron] runMorningSummary failed:', err.message); }
+    },
+    options: { timezone: 'Asia/Kolkata' },
   },
-  { timezone: 'Asia/Kolkata' }
-);
-
-// Hourly: trial warnings + auto-expire trials + 3-day referral nudges.
-cron.schedule(
-  '0 * * * *',
-  async () => {
-    try {
-      await runHourlyTrialCheck();
-    } catch (err) {
-      console.error('[cron] runHourlyTrialCheck failed:', err.message);
-    }
+  {
+    expression: '0 * * * *',
+    handler: async () => {
+      try { await runHourlyTrialCheck(); }
+      catch (err) { console.error('[cron] runHourlyTrialCheck failed:', err.message); }
+    },
+    options: { timezone: 'Asia/Kolkata' },
   },
-  { timezone: 'Asia/Kolkata' }
-);
-
-// Daily 9:00 AM IST: win-back messages to subscribers paused 7+ days.
-cron.schedule(
-  '0 9 * * *',
-  async () => {
-    try {
-      await runDailyWinback();
-    } catch (err) {
-      console.error('[cron] runDailyWinback failed:', err.message);
-    }
+  {
+    expression: '0 9 * * *',
+    handler: async () => {
+      try { await runDailyWinback(); }
+      catch (err) { console.error('[cron] runDailyWinback failed:', err.message); }
+    },
+    options: { timezone: 'Asia/Kolkata' },
   },
-  { timezone: 'Asia/Kolkata' }
-);
+]);
 
-console.log('Cron jobs scheduled:');
-console.log('  · Morning summary  — weekdays 8:15 AM IST');
-console.log('  · Trial/seq check  — hourly on the hour IST');
-console.log('  · Win-back         — daily 9:00 AM IST');
+// Recovery OTP requests are processed from the service-role-only database queue.
+// A database claim ensures only one app instance handles each queued request.
+startPasswordResetWorker();
+if (jobsStarted) startTelegramRetryWorker();
+
+if (jobsStarted) {
+  console.log('Cron jobs scheduled:');
+  console.log('  · Morning summary  — weekdays 8:15 AM IST');
+  console.log('  · Trial/seq check  — hourly on the hour IST');
+  console.log('  · Win-back         — daily 9:00 AM IST');
+} else {
+  console.log('[startup] Cron jobs disabled in staging mode.');
+}
 
 // ── Start server ──────────────────────────────────────────────────────────────
 
-app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, isStagingMode() ? '127.0.0.1' : '0.0.0.0', () => {
   console.log('====================================');
   console.log('STOCKFLIK BACKEND RUNNING');
   console.log(`Port: ${PORT}`);

@@ -26,7 +26,7 @@ async function sendWelcomeMessage(phone, name) {
     `Questions? Just reply to this message.\n` +
     `— Stockflik 📈`;
 
-  return sendTextMessage(phone, message);
+  return sendTextMessage(phone, message, 'account_security');
 }
 
 // ── 2. sendTrialWarning ───────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ async function sendTrialWarning(phone, daysLeft) {
     `To cancel: reply STOP\n\n` +
     `— Stockflik 📈`;
 
-  return sendTextMessage(phone, message);
+  return sendTextMessage(phone, message, 'transactional');
 }
 
 // ── 3. sendTrialConverted ─────────────────────────────────────────────────────
@@ -71,7 +71,7 @@ async function sendTrialConverted(phone, nextRenewalDate, amountPaise) {
     `Manage account: stockflik.com/account\n` +
     `— Stockflik 📈`;
 
-  return sendTextMessage(phone, message);
+  return sendTextMessage(phone, message, 'transactional');
 }
 
 // ── 4. sendReferralMessage ────────────────────────────────────────────────────
@@ -92,7 +92,7 @@ async function sendReferralMessage(phone, referralCode, referralsThisMonth = 0) 
     `Referrals this month: ${count}\n\n` +
     `— Stockflik 📈`;
 
-  return sendTextMessage(phone, message);
+  return sendTextMessage(phone, message, 'marketing');
 }
 
 // ── 5. sendWinbackMessage ─────────────────────────────────────────────────────
@@ -109,7 +109,7 @@ async function sendWinbackMessage(phone) {
     `Reply STOP if you'd rather not hear from us again.\n\n` +
     `— Stockflik 📈`;
 
-  return sendTextMessage(phone, message);
+  return sendTextMessage(phone, message, 'marketing');
 }
 
 module.exports = {

@@ -1,5 +1,6 @@
 require('dotenv').config();
 
+const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const ws = require('ws');
 
@@ -28,19 +29,46 @@ const supabase = new Proxy({}, {
 // ── 1. getAllActiveSubscribers ─────────────────────────────────────────────────
 
 async function getAllActiveSubscribers() {
-  try {
-    const { data, error } = await supabase
-      .from('subscribers')
-      .select('*')
-      .in('status', ['free', 'paid', 'trial'])
-      .order('created_at', { ascending: true });
+  const { data, error } = await supabase
+    .from('subscribers')
+    .select('*')
+    .in('status', ['free', 'paid', 'trial'])
+    .order('created_at', { ascending: true });
 
-    if (error) throw error;
-    return data;
-  } catch (err) {
-    console.error('[db] getAllActiveSubscribers:', err.message);
-    return [];
-  }
+  if (error) throw error;
+  return data || [];
+}
+
+async function getWhatsAppConsentsForSubscribers(subscriberIds) {
+  if (!Array.isArray(subscriberIds) || subscriberIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from('whatsapp_consents')
+    .select('subscriber_id, consent_status, consent_source, consent_at, opt_out_at, opt_out_source')
+    .in('subscriber_id', subscriberIds);
+  if (error) throw error;
+  return data || [];
+}
+
+async function getWhatsAppConsentBySubscriberId(subscriberId) {
+  const { data, error } = await supabase
+    .from('whatsapp_consents')
+    .select('subscriber_id, consent_status, consent_source, consent_at, opt_out_at, opt_out_source')
+    .eq('subscriber_id', subscriberId)
+    .maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+async function setWhatsAppConsent(phone, consentStatus, source, messageId = crypto.randomUUID(), occurredAt = new Date()) {
+  const { data, error } = await supabase.rpc('set_whatsapp_consent', {
+    p_phone: phone,
+    p_consent_status: consentStatus,
+    p_source: source,
+    p_message_id: messageId,
+    p_occurred_at: new Date(occurredAt).toISOString(),
+  });
+  if (error) throw error;
+  return data === true;
 }
 
 // ── 2. addSubscriber ──────────────────────────────────────────────────────────
@@ -146,6 +174,20 @@ async function updateSubscriberStatus(id, status) {
     console.error('[db] updateSubscriberStatus:', err.message);
     return { success: false, error: err.message };
   }
+}
+
+// Atomically activate free access only for a newly verified OTP subscriber.
+async function activateNewSubscriber(id) {
+  const { data, error } = await supabase
+    .from('subscribers')
+    .update({ status: 'free' })
+    .eq('id', id)
+    .eq('status', 'new')
+    .select('*')
+    .maybeSingle();
+
+  if (error) throw error;
+  return data || null;
 }
 
 // ── 7. getAllSubscribers ───────────────────────────────────────────────────────
@@ -1172,7 +1214,7 @@ async function createSubscriberWithPassword({ phone, email, name, passwordHash }
     return { success: true, data };
   } catch (err) {
     console.error('[db] createSubscriberWithPassword:', err.message);
-    return { success: false, error: err.message };
+    return { success: false, error: err.message, errorCode: err.code || null };
   }
 }
 
@@ -1353,17 +1395,413 @@ async function bulkUpdateStatus(ids, status) {
     return { success: false, error: err.message };
   }
 }
+// ── Pending signup / OTP helpers ─────────────────────────────────────────────
 
+async function getPendingSignupByPhone(phone) {
+  const { data, error } = await supabase
+    .from('pending_signups')
+    .select('*')
+    .eq('phone', phone)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data || null;
+}
+
+async function savePendingSignup(signup) {
+  const { data, error } = await supabase
+    .from('pending_signups')
+    .upsert(signup, { onConflict: 'phone' })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+async function getPendingSignupByEmail(email) {
+  const { data, error } = await supabase
+    .from('pending_signups')
+    .select('*')
+    .ilike('email', email)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data || null;
+}
+async function deletePendingSignupByPhone(phone) {
+  const { error } = await supabase
+    .from('pending_signups')
+    .delete()
+    .eq('phone', phone);
+
+  if (error) throw error;
+  return true;
+}
+
+// Strict lookups for authentication flows: unlike the legacy helpers above,
+// database errors must not be mistaken for a missing account.
+async function getSubscriberByPhoneStrict(phone) {
+  const { data, error } = await supabase.from('subscribers').select('*').eq('phone', phone).maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+async function getSubscriberByEmailStrict(email) {
+  const { data, error } = await supabase.from('subscribers').select('*').ilike('email', email).limit(1);
+  if (error) throw error;
+  return Array.isArray(data) && data.length ? data[0] : null;
+}
+
+// Compare-and-swap attempt increment. Only one concurrent request can advance
+// a given count; the caller retries after a lost race.
+async function incrementPendingSignupAttempts(phone, sessionId, expected) {
+  const { data, error } = await supabase.from('pending_signups')
+    .update({ otp_verify_attempts: expected + 1, updated_at: new Date().toISOString() })
+    .eq('phone', phone).eq('otp_session_id', sessionId)
+    .eq('otp_verify_attempts', expected).is('verify_claim_id', null)
+    .select('phone').maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+async function reserveSignupOtpRequest(phone, lockId) {
+  const { data, error } = await supabase.rpc('reserve_signup_otp_request', {
+    p_phone: phone,
+    p_lock_id: lockId,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+async function releaseSignupOtpRequest(phone, lockId) {
+  const { error } = await supabase.rpc('release_signup_otp_request', {
+    p_phone: phone,
+    p_lock_id: lockId,
+  });
+  if (error) throw error;
+  return true;
+}
+
+async function cancelSignupOtpRequest(phone, lockId) {
+  const { error } = await supabase.rpc('cancel_signup_otp_request', {
+    p_phone: phone,
+    p_lock_id: lockId,
+  });
+  if (error) throw error;
+  return true;
+}
+
+async function claimPendingSignup(phone, sessionId, claimId) {
+  const now = new Date();
+  // Leave time before the five-minute OTP expiry for a crashed verification
+  // claim to be taken over while that same OTP is still valid.
+  const claimCutoff = new Date(now.getTime() - 2 * 60 * 1000).toISOString();
+  const { data, error } = await supabase.from('pending_signups')
+    .update({ verify_claim_id: claimId, verify_claimed_at: now.toISOString(), updated_at: now.toISOString() })
+    .eq('phone', phone).eq('otp_session_id', sessionId)
+    .gt('otp_expires_at', now.toISOString()).lt('otp_verify_attempts', 5)
+    .or(`verify_claim_id.is.null,verify_claimed_at.lt.${claimCutoff}`)
+    .select().maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+async function releasePendingSignupClaim(phone, sessionId, claimId) {
+  const { error } = await supabase.from('pending_signups')
+    .update({ verify_claim_id: null, verify_claimed_at: null, updated_at: new Date().toISOString() })
+    .eq('phone', phone).eq('otp_session_id', sessionId).eq('verify_claim_id', claimId);
+  if (error) throw error;
+  return true;
+}
+
+async function deleteClaimedPendingSignup(phone, sessionId, claimId) {
+  const { error } = await supabase.from('pending_signups').delete()
+    .eq('phone', phone).eq('otp_session_id', sessionId).eq('verify_claim_id', claimId);
+  if (error) throw error;
+  return true;
+}
+
+async function deletePendingSignupBySession(phone, sessionId) {
+  const { error } = await supabase.from('pending_signups').delete()
+    .eq('phone', phone).eq('otp_session_id', sessionId).is('verify_claim_id', null);
+  if (error) throw error;
+  return true;
+}
+
+// Password recovery state is intentionally separate from pending signup state.
+async function getPasswordResetRequest(phone) {
+  const { data, error } = await supabase
+    .from('password_reset_requests')
+    .select('phone, subscriber_id, otp_session_id, expires_at, attempt_count')
+    .eq('phone', phone)
+    .maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
+async function reservePasswordResetRequest(phone, lockId) {
+  const { data, error } = await supabase.rpc('reserve_password_reset_request', {
+    p_phone: phone,
+    p_lock_id: lockId,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+async function releasePasswordResetRequest(phone, lockId) {
+  const { error } = await supabase.rpc('release_password_reset_request', {
+    p_phone: phone,
+    p_lock_id: lockId,
+  });
+  if (error) throw error;
+  return true;
+}
+
+async function cancelPasswordResetRequest(phone, lockId) {
+  const { error } = await supabase.rpc('cancel_password_reset_request', {
+    p_phone: phone,
+    p_lock_id: lockId,
+  });
+  if (error) throw error;
+  return true;
+}
+
+async function enqueuePasswordResetDelivery(phone, requestId) {
+  const { data, error } = await supabase.rpc('enqueue_password_reset_delivery', {
+    p_phone: phone,
+    p_request_id: requestId,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function claimPasswordResetDelivery() {
+  const { data, error } = await supabase.rpc('claim_password_reset_delivery');
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] || null : data || null;
+}
+
+async function finishPasswordResetDelivery(queueId, result) {
+  const { error } = await supabase.rpc('finish_password_reset_delivery', {
+    p_request_id: queueId,
+    p_result: result,
+  });
+  if (error) throw error;
+  return true;
+}
+
+async function savePasswordResetRequest(phone, subscriberId, otpSessionId, expiresAt) {
+  const { data, error } = await supabase.rpc('save_password_reset_request', {
+    p_phone: phone,
+    p_subscriber_id: subscriberId,
+    p_otp_session_id: otpSessionId,
+    p_expires_at: new Date(expiresAt).toISOString(),
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function reservePasswordResetAttempt(phone, otpSessionId) {
+  const { data, error } = await supabase.rpc('reserve_password_reset_attempt', {
+    p_phone: phone,
+    p_otp_session_id: otpSessionId,
+  });
+  if (error) throw error;
+  return data == null ? null : Number(data);
+}
+
+async function releasePasswordResetAttempt(phone, otpSessionId, attemptNumber) {
+  const { error } = await supabase.rpc('release_password_reset_attempt', {
+    p_phone: phone,
+    p_otp_session_id: otpSessionId,
+    p_attempt_number: attemptNumber,
+  });
+  if (error) throw error;
+  return true;
+}
+
+async function completePasswordReset(phone, otpSessionId, passwordHash) {
+  const { data, error } = await supabase.rpc('complete_password_reset', {
+    p_phone: phone,
+    p_otp_session_id: otpSessionId,
+    p_password_hash: passwordHash,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+// Telegram delivery persistence uses a dedicated schema and service-role RPCs.
+async function createTelegramLinkToken(tokenHash, subscriberId, expiresAt) {
+  const { data, error } = await supabase.rpc('create_telegram_link_token', {
+    p_token_hash: tokenHash, p_subscriber_id: subscriberId, p_expires_at: expiresAt,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function consumeTelegramLinkToken(updateId, tokenHash, telegramUserId, chatId) {
+  const { data, error } = await supabase.rpc('consume_telegram_link_token', {
+    p_update_id: updateId, p_token_hash: tokenHash,
+    p_telegram_user_id: telegramUserId, p_chat_id: chatId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+async function processTelegramCommand(updateId, telegramUserId, chatId, action) {
+  const { data, error } = await supabase.rpc('process_telegram_command', {
+    p_update_id: updateId, p_telegram_user_id: telegramUserId, p_chat_id: chatId, p_action: action,
+  });
+  if (error) throw error;
+  return data;
+}
+
+async function setTelegramPreference(subscriberId, action) {
+  const { data, error } = await supabase.rpc('set_telegram_preference', {
+    p_subscriber_id: subscriberId, p_action: action,
+  });
+  if (error) throw error;
+  return data;
+}
+
+async function getTelegramState(subscriberId) {
+  const [connection, preference] = await Promise.all([
+    supabase.from('telegram_connections').select('connected_at, disconnected_at')
+      .eq('subscriber_id', subscriberId).maybeSingle(),
+    supabase.from('telegram_preferences').select('briefing_enabled, paused_at')
+      .eq('subscriber_id', subscriberId).maybeSingle(),
+  ]);
+  if (connection.error) throw connection.error;
+  if (preference.error) throw preference.error;
+  return {
+    connected: Boolean(connection.data && !connection.data.disconnected_at),
+    connected_at: connection.data?.connected_at || null,
+    briefing_enabled: Boolean(preference.data?.briefing_enabled),
+    paused_at: preference.data?.paused_at || null,
+  };
+}
+
+async function getTelegramRecipients(subscriberIds) {
+  if (!Array.isArray(subscriberIds) || !subscriberIds.length) return [];
+  const [connections, preferences] = await Promise.all([
+    supabase.from('telegram_connections').select('subscriber_id, telegram_user_id, chat_id, disconnected_at')
+      .in('subscriber_id', subscriberIds),
+    supabase.from('telegram_preferences').select('subscriber_id, briefing_enabled')
+      .in('subscriber_id', subscriberIds),
+  ]);
+  if (connections.error) throw connections.error;
+  if (preferences.error) throw preferences.error;
+  const prefById = new Map((preferences.data || []).map((p) => [p.subscriber_id, p]));
+  return (connections.data || []).map((c) => ({
+    subscriber_id: c.subscriber_id,
+    chat_id: c.chat_id,
+    connected: !c.disconnected_at,
+    briefing_enabled: Boolean(prefById.get(c.subscriber_id)?.briefing_enabled),
+  }));
+}
+
+async function getTelegramRecipient(subscriberId) {
+  const rows = await getTelegramRecipients([subscriberId]);
+  return rows[0] || null;
+}
+
+async function getTelegramAdminSubscribers(ids) {
+  let query = supabase.from('subscribers')
+    .select('id, name, status, summary_count, trial_ends_at, subscription_expires_at')
+    .neq('status', 'deleted');
+  if (Array.isArray(ids)) query = query.in('id', ids);
+  const { data, error } = await query.order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+async function reserveTelegramDelivery(subscriberId, messageType, idempotencyKey, messageText = null, postSendStatus = null) {
+  const { data, error } = await supabase.rpc('reserve_telegram_delivery_v2', {
+    p_subscriber_id: subscriberId, p_message_type: messageType, p_idempotency_key: idempotencyKey,
+    p_message_text: messageText, p_post_send_status: postSendStatus,
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.delivery_id || !row?.lease_token) return null;
+  return {
+    id: Number(row.delivery_id),
+    leaseToken: row.lease_token,
+    attemptNumber: Number(row.attempt_number),
+  };
+}
+
+async function claimDueTelegramRetries(limit = 25) {
+  const { data, error } = await supabase.rpc('claim_due_telegram_retries', {
+    p_limit: Math.min(Math.max(Number(limit) || 25, 1), 100),
+  });
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    id: Number(row.delivery_id),
+    subscriberId: row.subscriber_id,
+    idempotencyKey: row.idempotency_key,
+    messageText: row.message_text,
+    postSendStatus: row.post_send_status,
+    leaseToken: row.lease_token,
+    attemptNumber: Number(row.attempt_number),
+  }));
+}
+
+async function finishTelegramDelivery(logId, leaseToken, status, messageIds, errorMessage) {
+  const { data, error } = await supabase.rpc('finish_telegram_delivery', {
+    p_log_id: logId, p_lease_token: leaseToken, p_status: status,
+    p_message_ids: messageIds || [], p_error_message: errorMessage || null,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function renewTelegramDeliveryLease(logId, leaseToken) {
+  const { data, error } = await supabase.rpc('renew_telegram_delivery_lease', {
+    p_log_id: logId, p_lease_token: leaseToken,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function completeTelegramSummaryDelivery(logId, leaseToken, messageIds, postSendStatus = null) {
+  const { data, error } = await supabase.rpc('complete_telegram_summary_delivery_v2', {
+    p_log_id: logId, p_lease_token: leaseToken, p_message_ids: messageIds || [],
+    p_post_send_status: postSendStatus,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function logTelegramDelivery(subscriberId, messageType, status, errorMessage = null, messageIds = []) {
+  const { data, error } = await supabase.rpc('log_telegram_delivery', {
+    p_subscriber_id: subscriberId, p_message_type: messageType,
+    p_status: status, p_error_message: errorMessage, p_message_ids: messageIds,
+  });
+  if (error) throw error;
+  return data;
+}
+
+async function getTelegramDeliveryHistory(limit = 100) {
+  const { data, error } = await supabase.from('telegram_delivery_logs')
+    .select('id, subscriber_id, message_type, status, error_message, created_at, sent_at')
+    .order('created_at', { ascending: false }).limit(Math.min(Math.max(Number(limit) || 100, 1), 250));
+  if (error) throw error;
+  return data || [];
+}
 // ── Exports ───────────────────────────────────────────────────────────────────
 
 module.exports = {
   supabase,
   getAllActiveSubscribers,
+  getWhatsAppConsentsForSubscribers,
+  getWhatsAppConsentBySubscriberId,
+  setWhatsAppConsent,
   addSubscriber,
   updateSubscriberSent,
   logMessage,
   getSubscriberByPhone,
   updateSubscriberStatus,
+  activateNewSubscriber,
   getAllSubscribers,
   getStats,
   getRecentActivity,
@@ -1412,6 +1850,45 @@ module.exports = {
   setSubscriberPassword,
   createSession,
   getSessionByToken,
+  getPendingSignupByPhone,
+  getPendingSignupByEmail,
+  savePendingSignup,
+  deletePendingSignupByPhone,
+  getSubscriberByPhoneStrict,
+  getSubscriberByEmailStrict,
+  incrementPendingSignupAttempts,
+  reserveSignupOtpRequest,
+  releaseSignupOtpRequest,
+  cancelSignupOtpRequest,
+  claimPendingSignup,
+  releasePendingSignupClaim,
+  deleteClaimedPendingSignup,
+  deletePendingSignupBySession,
+  getPasswordResetRequest,
+  reservePasswordResetRequest,
+  releasePasswordResetRequest,
+  cancelPasswordResetRequest,
+  enqueuePasswordResetDelivery,
+  claimPasswordResetDelivery,
+  finishPasswordResetDelivery,
+  reservePasswordResetAttempt,
+  releasePasswordResetAttempt,
+  completePasswordReset,
+  createTelegramLinkToken,
+  consumeTelegramLinkToken,
+  processTelegramCommand,
+  setTelegramPreference,
+  getTelegramState,
+  getTelegramRecipients,
+  getTelegramRecipient,
+  getTelegramAdminSubscribers,
+  reserveTelegramDelivery,
+  claimDueTelegramRetries,
+  finishTelegramDelivery,
+  renewTelegramDeliveryLease,
+  completeTelegramSummaryDelivery,
+  logTelegramDelivery,
+  getTelegramDeliveryHistory,
   deleteSession,
   deleteAllSessionsForSubscriber,
 };

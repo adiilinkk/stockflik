@@ -1023,6 +1023,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
       <div class="fg"><label class="fl">Your Name</label><input type="text" class="finp" id="suName" placeholder="" autocomplete="off" maxlength="80"></div>
       <div class="fg"><label class="fl">Password</label><input type="password" class="finp" id="suPass" placeholder="At least 8 chars, 1 letter + 1 number" autocomplete="new-password"></div>
       <div class="fg"><label class="fl">Confirm Password</label><input type="password" class="finp" id="suPass2" placeholder="Re-enter password" autocomplete="new-password"></div>
+      <label for="suWhatsappConsent" style="display:flex;align-items:flex-start;gap:10px;margin:4px 0 16px;font-family:'DM Mono',monospace;font-size:11px;line-height:1.6;color:var(--t2);cursor:pointer;">
+        <input id="suWhatsappConsent" type="checkbox" style="margin-top:3px;accent-color:var(--green);flex:0 0 auto;">
+        <span>Yes, send me Stockflik market briefings, relevant account updates, and occasional promotional or referral messages on WhatsApp. I can opt out anytime by replying STOP. Optional; not required to create an account or use Stockflik.</span>
+      </label>
       <button class="btn-submit" id="suSubmit" onclick="submitSignup()">Apply for Early Access →</button>
       <div id="suMsg" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--red);margin-top:10px;min-height:18px;"></div>
       <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:14px;">
@@ -1035,10 +1039,49 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
         <span><span class="ic">⚠</span>Educational only · Not SEBI registered</span>
       </div>
     </div>
+
+    <div id="signupOtpStep" style="display:none;">
+      <div class="mo-title">Verify your mobile number</div>
+      <div class="mo-sub">
+        Enter the OTP sent to your registered mobile number.
+      </div>
+
+      <div class="fg">
+        <label class="fl">Mobile OTP</label>
+        <input
+          type="text"
+          class="finp"
+          id="suOtp"
+          placeholder="Enter OTP"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="8"
+        >
+      </div>
+
+      <button class="btn-submit" id="suVerifyBtn" onclick="verifySignupOtp()">
+        Verify & Create Account →
+      </button>
+
+      <button
+        type="button"
+        class="btn-submit"
+        id="suResendBtn"
+        onclick="resendSignupOtp()"
+        style="margin-top:10px;background:transparent;border:1px solid var(--green);color:var(--green);"
+        disabled
+      >
+        Resend OTP in 60s
+      </button>
+
+      <div id="suOtpMsg" style="font-family:'DM Mono',monospace;font-size:12px;margin-top:12px;min-height:18px;"></div>
+    </div>
+
     <div id="signupChoice" style="display:none;text-align:center;padding:8px 0;">
       <div style="font-size:48px;margin-bottom:12px;">🎉</div>
-      <div class="mo-title" style="margin-bottom:6px;">Account created successfully!</div>
-      <div class="mo-sub" style="margin-bottom:22px;">Activating your founding member access…</div>
+      <div class="mo-title" id="signupChoiceTitle" style="margin-bottom:6px;">Account created successfully!</div>
+      <div class="mo-sub" id="signupChoiceMessage" style="margin-bottom:22px;">Activating your founding member access…</div>
+      <button class="btn-submit" id="retryFreeActivationBtn" type="button" onclick="retryFreeActivation()" style="display:none;">Retry free access activation</button>
     </div>
   </div>
 </div>
@@ -1408,16 +1451,40 @@ function openLogin(){
 }
 function closeLogin(){ document.getElementById('loginModal').classList.remove('open'); document.getElementById('liMsg').textContent=''; }
 function openSignup(){
+  resetSignup();
   document.getElementById('signupModal').classList.add('open');
   setTimeout(()=>document.getElementById('suPhone').focus(),50);
 }
+let signupResendTimer = null;
+let signupPhoneForOtp = '';
+let signupWhatsAppConsentRequested = false;
+let signupWhatsAppConsentSaved = false;
+function resetSignup(){
+  if (signupResendTimer) clearInterval(signupResendTimer);
+  signupResendTimer = null; signupPhoneForOtp = '';
+  signupWhatsAppConsentRequested = false; signupWhatsAppConsentSaved = false;
+  document.getElementById('signupForm').style.display='block';
+  document.getElementById('signupOtpStep').style.display='none';
+  document.getElementById('signupChoice').style.display='none';
+    document.getElementById('signupChoiceTitle').textContent='Account created successfully!';
+    document.getElementById('signupChoiceMessage').textContent='Activating your founding member access';
+    document.getElementById('retryFreeActivationBtn').style.display='none';
+  ['suPhone','suEmail','suName','suPass','suPass2'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('suOtp').value='';
+  document.getElementById('suOtpMsg').textContent='';
+  document.getElementById('suMsg').textContent='';
+  document.getElementById('suWhatsappConsent').checked=false;
+  const resend=document.getElementById('suResendBtn'); resend.disabled=true; resend.textContent='Resend OTP in 60s';
+}
+function startSignupResendCountdown(seconds){
+  if(signupResendTimer) clearInterval(signupResendTimer);
+  let remaining=seconds, btn=document.getElementById('suResendBtn');
+  btn.disabled=remaining>0; btn.textContent=remaining?`Resend OTP in ${remaining}s`:'Resend OTP';
+  signupResendTimer=setInterval(()=>{remaining=Math.max(0,remaining-1);btn.disabled=remaining>0;btn.textContent=remaining?`Resend OTP in ${remaining}s`:'Resend OTP';if(!remaining){clearInterval(signupResendTimer);signupResendTimer=null;}},1000);
+}
 function closeSignup(){
   document.getElementById('signupModal').classList.remove('open');
-  document.getElementById('suMsg').textContent='';
-  const form = document.getElementById('signupForm');
-  const choice = document.getElementById('signupChoice');
-  if (form) form.style.display = 'block';
-  if (choice) choice.style.display = 'none';
+  resetSignup();
 }
 document.getElementById('loginModal').addEventListener('click',e=>{ if(e.target.id==='loginModal')closeLogin(); });
 document.getElementById('signupModal').addEventListener('click',e=>{ if(e.target.id==='signupModal')closeSignup(); });
@@ -1437,43 +1504,91 @@ function setMsg(id, text, color){
 }
 
 async function submitSignup(){
-  const raw = document.getElementById('suPhone').value.replace(/\s/g,'');
-  const email = document.getElementById('suEmail').value.trim();
-  const name = document.getElementById('suName').value.trim();
-  const password = document.getElementById('suPass').value;
-  const confirm = document.getElementById('suPass2').value;
+  const raw=document.getElementById('suPhone').value.replace(/\s/g,'');
+  const email=document.getElementById('suEmail').value.trim();
+  const name=document.getElementById('suName').value.trim();
+  const password=document.getElementById('suPass').value;
+  const confirm=document.getElementById('suPass2').value;
+  signupWhatsAppConsentRequested=document.getElementById('suWhatsappConsent').checked;
+  if(!/^[6-9]\d{9}$/.test(raw)){setMsg('suMsg','Enter a 10-digit mobile starting with 6-9');return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setMsg('suMsg','Enter a valid email');return;}
+  if(!name||name.length>80){setMsg('suMsg','Enter your name (up to 80 characters)');return;}
+  if(password.length<8||!/[A-Za-z]/.test(password)||!/\d/.test(password)){setMsg('suMsg','Password needs at least 8 characters, 1 letter and 1 number');return;}
+  if(password!==confirm){setMsg('suMsg','Passwords do not match');return;}
 
-  if (!/^[6-9]\d{9}$/.test(raw)) { setMsg('suMsg','Enter a 10-digit mobile starting with 6-9'); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg('suMsg','Enter a valid email'); return; }
-  if (password.length < 8) { setMsg('suMsg','Password must be at least 8 characters'); return; }
-  if (!/\d/.test(password) || !/[A-Za-z]/.test(password)) { setMsg('suMsg','Password needs at least 1 letter and 1 number'); return; }
-  if (password !== confirm) { setMsg('suMsg','Passwords do not match'); return; }
-
-  const btn = document.getElementById('suSubmit');
-  btn.disabled = true; btn.textContent = 'Creating account…';
-  setMsg('suMsg','Creating your account…','var(--t2)');
-
-  const { ok, data } = await apiFetch('/api/auth/signup', {
-    method: 'POST', auth: false,
-    body: { phone: '+91'+raw, email, name, password, confirm_password: confirm },
-  });
-
-  btn.disabled = false; btn.textContent = 'Apply for Early Access →';
-
-  if (!ok || !data.success) {
-    setMsg('suMsg', data.error || 'Could not create account');
-    return;
+  const btn=document.getElementById('suSubmit'), original=btn.textContent;
+  if(btn.disabled)return;
+  btn.disabled=true; btn.textContent='Sending OTP…';
+  try {
+    const {ok,data,status}=await apiFetch('/api/auth/request-otp',{method:'POST',auth:false,body:{phone:'+91'+raw,email,name,password,confirm_password:confirm}});
+    if(!ok||!data.success){setMsg('suMsg',data.error||'Could not send OTP. Check your connection and try again.');return;}
+    signupPhoneForOtp='+91'+raw;
+    document.getElementById('signupForm').style.display='none';
+    document.getElementById('signupOtpStep').style.display='block';
+    setMsg('suOtpMsg',data.staging_only===true
+      ? `STAGING ONLY — Test OTP: ${data.test_otp}. No SMS was sent. Expires in 5 minutes.`
+      : 'OTP sent. It expires in 5 minutes.','var(--t2)');
+    startSignupResendCountdown(60); document.getElementById('suOtp').focus();
+  } catch(err) {
+    setMsg('suMsg','Could not send OTP. Check your connection and try again.');
+  } finally {
+    btn.disabled=false; btn.textContent=original;
   }
-
-  // Account created — now subscribe to free tier
-  setToken(data.token, data.subscriber?.name || name);
-  syncNavAuth();
-  closeSignup();
-
-  // Auto-subscribe to founding member free tier (payment hidden)
-  await subscribeFreeTier();
 }
-
+async function verifySignupOtp(){
+  const otp=document.getElementById('suOtp').value.trim();
+  if(!/^\d{4,8}$/.test(otp)){setMsg('suOtpMsg','Enter the OTP from your SMS');return;}
+  const btn=document.getElementById('suVerifyBtn'); if(btn.disabled)return;
+  const original=btn.textContent; btn.disabled=true; btn.textContent='Verifying…';
+  let verified=false;
+  try {
+    const {ok,data}=await apiFetch('/api/auth/verify-otp',{method:'POST',auth:false,body:{phone:signupPhoneForOtp,otp}});
+    if(!ok||!data.success){setMsg('suOtpMsg',data.error||'Could not verify OTP. Please try again.');return;}
+    setToken(data.token,data.subscriber?.name||''); syncNavAuth();
+    if(signupResendTimer)clearInterval(signupResendTimer);
+    document.getElementById('signupOtpStep').style.display='none';
+    document.getElementById('signupChoice').style.display='block';
+    verified=true;
+  } catch(err) {
+    setMsg('suOtpMsg','Could not verify OTP. Check your connection and try again.');
+  } finally {
+    btn.disabled=false; btn.textContent=original;
+  }
+  if(verified){
+    if(signupWhatsAppConsentRequested){
+      try {
+        const consentResult=await apiFetch('/api/subscribe/whatsapp/opt-in',{method:'POST'});
+        signupWhatsAppConsentSaved=consentResult.ok&&consentResult.data.success===true;
+      } catch(err) { signupWhatsAppConsentSaved=false; }
+    }
+    try { await subscribeFreeTier({ signupFlow: true }); }
+    catch(err) { showFreeActivationFailure('We could not activate free access. Your account is saved; retry when you are online.'); }
+  }
+}
+async function resendSignupOtp(){
+  const btn=document.getElementById('suResendBtn'); if(btn.disabled||!signupPhoneForOtp)return;
+  const original=btn.textContent; btn.disabled=true; btn.textContent='Sending OTP…';
+  try {
+    const {ok,data,status}=await apiFetch('/api/auth/request-otp',{method:'POST',auth:false,body:{
+      phone:signupPhoneForOtp,email:document.getElementById('suEmail').value.trim(),
+      name:document.getElementById('suName').value.trim(),password:document.getElementById('suPass').value,
+      confirm_password:document.getElementById('suPass2').value
+    }});
+    if(!ok||!data.success){
+      const retry=Number(data.retry_after_seconds)||(data.error&&/hour/i.test(data.error)?3600:60);
+      setMsg('suOtpMsg',data.error||(status===429?'Please wait before requesting another OTP.':'Could not resend OTP. Check your connection.'));
+      if(status===429)startSignupResendCountdown(retry);
+      return;
+    }
+    setMsg('suOtpMsg',data.staging_only===true
+      ? `STAGING ONLY — Test OTP: ${data.test_otp}. No SMS was sent.`
+      : 'A new OTP was sent.','var(--t2)'); startSignupResendCountdown(60);
+  } catch(err) {
+    setMsg('suOtpMsg','Could not resend OTP. Check your connection and try again.');
+  } finally {
+    if(!signupResendTimer){btn.disabled=false;btn.textContent='Resend OTP';}
+  }
+}
 function showSignupChoice() {
   const form = document.getElementById('signupForm');
   const choice = document.getElementById('signupChoice');
@@ -1481,12 +1596,33 @@ function showSignupChoice() {
   if (choice) choice.style.display = 'block';
 }
 
-async function subscribeFreeTier() {
+function showFreeActivationFailure(message) {
+  document.getElementById('signupChoiceTitle').textContent='Account created, but free access was not activated';
+  document.getElementById('signupChoiceMessage').textContent=message || 'Please retry free access activation.';
+  document.getElementById('retryFreeActivationBtn').style.display='block';
+  document.getElementById('signupChoice').style.display='block';
+  toast(message || 'Free access activation failed. Please retry.','❌');
+}
+
+async function retryFreeActivation() {
+  const btn=document.getElementById('retryFreeActivationBtn');
+  if(btn.disabled)return;
+  btn.disabled=true; btn.textContent='Retrying...';
+  try { await subscribeFreeTier({ signupFlow: true }); }
+  catch(err) { showFreeActivationFailure('We could not activate free access. Your session is saved; please retry.'); }
+  finally { btn.disabled=false; btn.textContent='Retry free access activation'; }
+}
+
+async function subscribeFreeTier({ signupFlow = false } = {}) {
   const { ok, data: meData } = await apiFetch('/api/auth/me');
   if (!ok || !meData.success) {
-    toast('Please sign in first.', '❌');
-    openLogin();
-    return;
+    if (signupFlow) {
+      showFreeActivationFailure('Your account was created, but we could not confirm your session. Your saved session was kept; please retry.');
+    } else {
+      toast('Please sign in first.', '❌');
+      openLogin();
+    }
+    return false;
   }
 
   const sub = meData.subscriber;
@@ -1501,6 +1637,16 @@ async function subscribeFreeTier() {
   });
 
   if (subOk && data.success) {
+    if (signupFlow) {
+      document.getElementById('signupChoiceTitle').textContent='Free access is active!';
+      document.getElementById('signupChoiceMessage').textContent=signupWhatsAppConsentSaved
+        ? 'Your founding member access is ready. Your first brief arrives tomorrow at 8:15 AM IST.'
+        : signupWhatsAppConsentRequested
+          ? 'Free access is active. Your WhatsApp consent could not be saved; manage it from your account preferences.'
+          : 'Free access is active. WhatsApp messages are off until you opt in from account preferences or message START on WhatsApp.';
+      document.getElementById('retryFreeActivationBtn').style.display='none';
+      return true;
+    }
     // Update spots counter
     const taken = parseInt(
       localStorage.getItem('sf_spots_taken') || '34'
@@ -1514,13 +1660,17 @@ async function subscribeFreeTier() {
     document.getElementById('modal').classList.add('open');
 
     toast('Welcome founding member! Brief arrives tomorrow at 8:15 AM 🏆', '✅');
+    return true;
   } else {
     const errMsg = data?.error || 'Could not complete signup. Please try again.';
-    if (errMsg.includes('already')) {
+    if (signupFlow) {
+      showFreeActivationFailure(errMsg);
+    } else if (errMsg.includes('already')) {
       toast('You already have access! Brief arrives at 8:15 AM ✅', '✅');
     } else {
       toast(errMsg, '❌');
     }
+    return false;
   }
 }
 
@@ -1601,7 +1751,12 @@ async function startFreeTrial(planType) {
     return;
   }
 
-  // New account or paused → subscribe free
+  if (status === 'paused') {
+    toast('Your access is currently paused. Contact support to restore it.', '⚠️');
+    return;
+  }
+
+  // Only newly verified accounts can activate free access.
   await subscribeFreeTier();
 }
 
@@ -1666,50 +1821,9 @@ async function openTrialCheckout(planType, subscriber){
 
 // Boot: reflect current auth state in the nav
 syncNavAuth();
-async function submitSub() {
-  const rawPhone = document.getElementById('phoneInput').value.replace(/\s/g, '');
-  const name = document.getElementById('nameInput')?.value || '';
-
-  // Accept either 10 digit starting with 6-9, or +91 format
-  let phone = rawPhone;
-  if (/^[6-9]\d{9}$/.test(rawPhone)) {
-    phone = '+91' + rawPhone;
-  } else if (/^\+91[6-9]\d{9}$/.test(rawPhone)) {
-    phone = rawPhone;
-  } else {
-    toast('Please enter a valid 10-digit Indian mobile number', '❌');
-    return;
-  }
-
-  const btn = document.querySelector('#modal button[onclick*="submitSub"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Subscribing...'; }
-
-  try {
-    const res = await fetch('http://localhost:3000/api/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, name })
-    });
-    const data = await res.json();
-
-    if (data.success) {
-      window._stockflikPhone = phone;
-      document.getElementById('moForm').style.display = 'none';
-      document.getElementById('moSuccess').classList.add('show');
-      toast('Subscribed! First brief arrives tomorrow at 8:15 AM 🎉', '✅');
-    } else if (data.error === 'already_subscribed' || data.error?.includes('already')) {
-      window._stockflikPhone = phone;
-      toast('This number is already subscribed. Expect your brief tomorrow at 8:15 AM!', '✅');
-      document.getElementById('moForm').style.display = 'none';
-      document.getElementById('moSuccess').classList.add('show');
-    } else {
-      toast(data.error || 'Something went wrong. Please try again.', '❌');
-    }
-  } catch(err) {
-    toast('Connection error. Please check your network and try again.', '❌');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Apply for Early Access →'; }
-  }
+function submitSub() {
+  closeMo();
+  openSignup();
 }
 
 // RAZORPAY UPGRADE

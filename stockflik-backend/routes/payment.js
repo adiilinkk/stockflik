@@ -583,7 +583,7 @@ async function handleSubscriptionHalted(payload) {
       `We couldn't charge your subscription. Your daily briefs are paused.\n\n` +
       `Please update your payment method at stockflik.com/account to resume.\n\n` +
       `— Stockflik 📈`;
-    sendTextMessage(subscriber.phone, msg).catch((err) =>
+    sendTextMessage(subscriber.phone, msg, 'transactional').catch((err) =>
       console.error('[payment] halted WhatsApp error:', err.message)
     );
   }
@@ -618,7 +618,7 @@ async function handlePaymentFailed(payload) {
       `Your last payment attempt didn't go through. We'll retry automatically.\n\n` +
       `Update your payment method at stockflik.com/account.\n\n` +
       `— Stockflik 📈`;
-    sendTextMessage(subscriber.phone, msg).catch((err) =>
+    sendTextMessage(subscriber.phone, msg, 'transactional').catch((err) =>
       console.error('[payment] payment.failed WhatsApp error:', err.message)
     );
   }

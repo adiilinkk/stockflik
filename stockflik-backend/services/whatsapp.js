@@ -1,6 +1,16 @@
 require('dotenv').config();
 
 const axios = require('axios');
+const { isStagingMode } = require('./stagingMode');
+const db = require('./db');
+const { isWhatsAppRecipientEligible } = require('./whatsappEligibility');
+
+const MESSAGE_CATEGORIES = new Set([
+  'marketing',
+  'daily_briefing',
+  'transactional',
+  'account_security',
+]);
 
 const BASE_URL = `https://graph.facebook.com/v19.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
 
@@ -18,7 +28,9 @@ function maskPhone(phone) {
 
 // ── 1. sendTemplateMessage ────────────────────────────────────────────────────
 
-async function sendTemplateMessage(phone, messageText, templateName) {
+async function sendTemplateMessage(phone, messageText, templateName, category = 'daily_briefing') {
+  if (isStagingMode()) return { success: false, skipped: true, error: 'WhatsApp disabled in staging mode' };
+  if (!MESSAGE_CATEGORIES.has(category)) return { success: false, skipped: true, error: 'invalid_message_category' };
   const template = templateName || process.env.TEMPLATE_NAME || 'daily_market_brief';
 
   console.log(`[whatsapp] sendTemplateMessage → ${maskPhone(phone)} | template: ${template}`);
@@ -40,6 +52,14 @@ async function sendTemplateMessage(phone, messageText, templateName) {
       },
     };
 
+    const subscriber = await db.getSubscriberByPhoneStrict(phone);
+    const consent = subscriber ? await db.getWhatsAppConsentBySubscriberId(subscriber.id) : null;
+    if (!isWhatsAppRecipientEligible(subscriber, consent, {
+      purpose: category === 'daily_briefing' ? 'summary' : 'notification',
+    })) {
+      return { success: false, skipped: true, error: 'recipient_not_eligible' };
+    }
+
     const response = await axios.post(BASE_URL, payload, { headers });
     const messageId = response.data?.messages?.[0]?.id || null;
 
@@ -58,10 +78,20 @@ async function sendTemplateMessage(phone, messageText, templateName) {
 
 // ── 2. sendTextMessage ────────────────────────────────────────────────────────
 
-async function sendTextMessage(phone, messageText) {
+async function sendTextMessage(phone, messageText, category = 'transactional') {
+  if (isStagingMode()) return { success: false, skipped: true, error: 'WhatsApp disabled in staging mode' };
+  if (!MESSAGE_CATEGORIES.has(category)) return { success: false, skipped: true, error: 'invalid_message_category' };
   console.log(`[whatsapp] sendTextMessage → ${maskPhone(phone)}`);
 
   try {
+    const subscriber = await db.getSubscriberByPhoneStrict(phone);
+    const consent = subscriber ? await db.getWhatsAppConsentBySubscriberId(subscriber.id) : null;
+    if (!isWhatsAppRecipientEligible(subscriber, consent, {
+      purpose: category === 'daily_briefing' ? 'summary' : 'notification',
+    })) {
+      return { success: false, skipped: true, error: 'recipient_not_eligible' };
+    }
+
     const payload = {
       messaging_product: 'whatsapp',
       to:   phone,
@@ -98,9 +128,19 @@ function validatePhone(phone) {
   return /^\+91[6-9]\d{9}$/.test(String(phone));
 }
 
+function normalizeWhatsAppPhone(phone) {
+  const value = String(phone || '').trim().replace(/[\s()-]/g, '');
+  if (/^[6-9]\d{9}$/.test(value)) return `+91${value}`;
+  if (/^91[6-9]\d{9}$/.test(value)) return `+${value}`;
+  if (/^\+91[6-9]\d{9}$/.test(value)) return value;
+  return null;
+}
+
 module.exports = {
   sendTemplateMessage,
   sendTextMessage,
   sleep,
   validatePhone,
+  normalizeWhatsAppPhone,
+  MESSAGE_CATEGORIES,
 };

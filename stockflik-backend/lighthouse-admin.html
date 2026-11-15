@@ -513,10 +513,25 @@ select.fi3{cursor:pointer;}
           </div>
           <div style="overflow-x:auto;">
           <table>
-            <thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Summaries</th><th>Last Sent</th><th>Actions</th></tr></thead>
+            <thead><tr><th><input id="contactsSelectAll" type="checkbox" aria-label="Select all visible contacts" onchange="toggleVisibleContacts(this.checked)"></th><th>Name</th><th>Phone</th><th>Status</th><th>Telegram</th><th>Summaries</th><th>Last Sent</th><th>Actions</th></tr></thead>
             <tbody id="contactsTbody"></tbody>
           </table>
           </div>
+        </div>
+        <div class="tw" style="margin-top:16px;padding:18px;">
+          <div class="t-title" style="margin-bottom:10px;">Individual Telegram messages</div>
+          <p class="pd" style="margin-bottom:10px;">Messages are sent privately to connected subscribers who explicitly enabled daily briefings. Use {{name}} to personalize each message.</p>
+          <textarea id="telegramCampaignMessage" class="fi3" style="width:100%;min-height:110px;" maxlength="20000" placeholder="Write a message for selected or all eligible subscribers"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button class="btn btn-g" onclick="previewTelegramCampaign('selected')">Preview selected</button>
+            <button class="btn btn-g" onclick="sendTelegramCampaign('selected')">Send to selected</button>
+            <button class="btn btn-g" onclick="previewTelegramCampaign('all')">Preview all eligible</button>
+            <button class="btn btn-p" onclick="sendTelegramCampaign('all')">Send to all eligible</button>
+            <button class="btn btn-g" onclick="clearContactSelection()">Clear selection</button>
+          </div>
+          <div id="telegramCampaignResult" class="pd" style="white-space:pre-wrap;margin-top:12px;" aria-live="polite"></div>
+          <div class="t-title" style="margin:18px 0 8px;">Telegram delivery history</div>
+          <div id="telegramHistory" class="pd">Loading delivery history...</div>
         </div>
       </div>
 
@@ -909,21 +924,32 @@ async function sendNow() {
 
 // ===== CONTACTS =====
 let allContacts = [];
+let telegramContactStates = new Map();
+const selectedContactIds = new Set();
+let visibleContactIds = [];
 async function loadContacts() {
   try {
-    allContacts = await apiCall('/api/admin/subscribers');
+    const [contacts, telegramStates] = await Promise.all([
+      apiCall('/api/admin/subscribers'), apiCall('/api/admin/telegram/contacts'),
+    ]);
+    allContacts = contacts;
+    telegramContactStates = new Map(telegramStates.map(s => [s.id, s]));
     renderContacts(allContacts);
+    loadTelegramHistory();
   } catch(e) {}
 }
 
 function renderContacts(data) {
   const tbody = document.getElementById('contactsTbody');
+  visibleContactIds = data.map(c => c.id);
   const badgeMap = { paid:'bg-sub', subscribed:'bg-sub', free:'bg-free', paused:'bg-paused' };
   tbody.innerHTML = data.map(c => `
     <tr>
+      <td><input class="contact-select" type="checkbox" value="${c.id}" ${selectedContactIds.has(c.id) ? 'checked' : ''} aria-label="Select subscriber"></td>
       <td style="font-weight:600;">${c.name || '—'}</td>
       <td style="color:var(--t2);">${c.phone}</td>
       <td><span class="badge ${badgeMap[c.status]||'bg-free'}">${c.status}</span></td>
+      <td>${telegramContactStates.get(c.id)?.connected ? (telegramContactStates.get(c.id)?.briefing_enabled ? 'Connected · briefings on' : 'Connected · briefings off') : 'Not connected'}</td>
       <td>${c.summary_count || 0}</td>
       <td style="color:var(--t3);">${c.last_sent ? new Date(c.last_sent).toLocaleDateString('en-IN') : 'Never'}</td>
       <td><div style="display:flex;gap:5px;">
@@ -933,6 +959,68 @@ function renderContacts(data) {
           onclick="deleteContact('${c.id}')">Del</button>
       </div></td>
     </tr>`).join('');
+  tbody.querySelectorAll('.contact-select').forEach(box => box.addEventListener('change', () => {
+    if (box.checked) selectedContactIds.add(box.value); else selectedContactIds.delete(box.value);
+    updateContactSelectAll();
+  }));
+  updateContactSelectAll();
+}
+
+function updateContactSelectAll() {
+  const selectAll = document.getElementById('contactsSelectAll');
+  if (!selectAll) return;
+  const selected = visibleContactIds.filter(id => selectedContactIds.has(id)).length;
+  selectAll.checked = visibleContactIds.length > 0 && selected === visibleContactIds.length;
+  selectAll.indeterminate = selected > 0 && selected < visibleContactIds.length;
+}
+
+function toggleVisibleContacts(checked) {
+  visibleContactIds.forEach(id => checked ? selectedContactIds.add(id) : selectedContactIds.delete(id));
+  renderContacts(allContacts.filter(c => visibleContactIds.includes(c.id)));
+}
+
+function clearContactSelection() {
+  selectedContactIds.clear();
+  renderContacts(allContacts.filter(c => visibleContactIds.includes(c.id)));
+}
+
+function telegramCampaignTarget(scope) {
+  if (scope === 'all') return { scope: 'all' };
+  const subscriber_ids = [...selectedContactIds];
+  if (!subscriber_ids.length) throw new Error('Select at least one contact first.');
+  return { scope: 'selected', subscriber_ids };
+}
+
+async function previewTelegramCampaign(scope) {
+  const message = document.getElementById('telegramCampaignMessage').value.trim();
+  const output = document.getElementById('telegramCampaignResult');
+  if (!message) { output.textContent = 'Write a message before previewing.'; return; }
+  try {
+    const result = await apiCall('/api/admin/telegram/preview', 'POST', { ...telegramCampaignTarget(scope), message });
+    output.textContent = `Eligible: ${result.eligible} · Skipped: ${result.skipped} · Total: ${result.total}\n\nPreview:\n${result.preview}`;
+  } catch (e) { output.textContent = e.message; }
+}
+
+async function sendTelegramCampaign(scope) {
+  const message = document.getElementById('telegramCampaignMessage').value.trim();
+  const output = document.getElementById('telegramCampaignResult');
+  if (!message) { output.textContent = 'Write a message before sending.'; return; }
+  let target;
+  try { target = telegramCampaignTarget(scope); } catch (e) { output.textContent = e.message; return; }
+  if (!confirm('Send this message individually to currently eligible Telegram subscribers?')) return;
+  try {
+    const result = await apiCall('/api/admin/telegram/send', 'POST', { ...target, message });
+    output.textContent = `Eligible: ${result.eligible} · Skipped: ${result.skipped} · Successful: ${result.successful} · Failed: ${result.failed}`;
+    await loadTelegramHistory();
+  } catch (e) { output.textContent = e.message; }
+}
+
+async function loadTelegramHistory() {
+  const target = document.getElementById('telegramHistory');
+  try {
+    const rows = await apiCall('/api/admin/telegram/history?limit=20');
+    target.textContent = rows.length ? rows.map(row => `${new Date(row.created_at).toLocaleString('en-IN')} · ${row.name} · ${row.message_type} · ${row.status}${row.error ? ` · ${row.error}` : ''}`).join('\n') : 'No Telegram deliveries yet.';
+  } catch (e) { target.textContent = 'Could not load Telegram delivery history.'; }
 }
 
 function filterContacts(q) {

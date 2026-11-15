@@ -1,57 +1,110 @@
 const express = require('express');
 const {
-  addSubscriber,
-  getSubscriberByPhone,
   updateSubscriberStatus,
+  activateNewSubscriber,
+  getSubscriberById,
+  getWhatsAppConsentBySubscriberId,
+  setWhatsAppConsent,
 } = require('../services/db');
 const { validatePhone } = require('../services/whatsapp');
+const { requireAuth } = require('./auth');
 
 const router = express.Router();
 
 // POST /api/subscribe
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   try {
-    const { phone, name, email } = req.body;
+    const { phone } = req.body || {};
 
     if (!validatePhone(phone)) {
       return res.status(400).json({ error: 'Please enter a valid Indian mobile number with +91' });
     }
 
-    const result = await addSubscriber(phone, name, email);
-
-    if (!result.success && result.error === 'already_subscribed') {
-      return res.status(400).json({ error: 'This number is already subscribed' });
+    if (phone !== req.subscriber.phone) {
+      return res.status(403).json({ success: false, error: 'Phone number does not match the authenticated account.' });
     }
 
-    if (!result.success) {
-      return res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    if (req.subscriber.status === 'free') {
+      return res.json({ success: true, message: 'Free access is already active.' });
     }
 
-    return res.status(200).json({
-      success: true,
-      message: 'Subscribed! Your first brief arrives tomorrow at 8:15 AM IST.',
-    });
+    if (req.subscriber.status !== 'new') {
+      return res.status(409).json({ success: false, error: 'This account cannot be activated as free access.' });
+    }
+
+    const activated = await activateNewSubscriber(req.subscriber.id);
+    if (activated) {
+      return res.json({ success: true, message: 'Free access activated.' });
+    }
+
+    // A concurrent request may have activated the same account already.
+    const current = await getSubscriberById(req.subscriber.id);
+    if (current?.status === 'free') {
+      return res.json({ success: true, message: 'Free access is already active.' });
+    }
+    if (current?.status !== 'new') {
+      return res.status(409).json({ success: false, error: 'This account cannot be activated as free access.' });
+    }
+
+    return res.status(500).json({ success: false, error: 'Could not activate free access. Please try again.' });
+
   } catch (err) {
     console.error('[subscribe] POST /api/subscribe error:', err.message);
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 });
 
-// POST /api/unsubscribe
-router.post('/unsubscribe', async (req, res) => {
+// Explicit, authenticated WhatsApp consent. This does not alter subscription status.
+router.get('/whatsapp/consent', requireAuth, async (req, res) => {
   try {
-    const { phone } = req.body;
+    const consent = await getWhatsAppConsentBySubscriberId(req.subscriber.id);
+    return res.status(200).json({
+      success: true,
+      consent_status: consent?.consent_status || 'unknown',
+    });
+  } catch (err) {
+    console.error('[subscribe] WhatsApp consent lookup failed:', err.message);
+    return res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+});
 
-    const subscriber = await getSubscriberByPhone(phone);
-    if (!subscriber) {
-      return res.status(404).json({ error: 'Number not found' });
+router.post('/whatsapp/opt-in', requireAuth, async (req, res) => {
+  try {
+    await setWhatsAppConsent(req.subscriber.phone, 'opted_in', 'authenticated_explicit_action');
+    return res.status(200).json({ success: true, message: 'WhatsApp messages enabled.' });
+  } catch (err) {
+    console.error('[subscribe] WhatsApp opt-in failed:', err.message);
+    return res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+});
+
+router.post('/whatsapp/opt-out', requireAuth, async (req, res) => {
+  try {
+    await setWhatsAppConsent(req.subscriber.phone, 'opted_out', 'authenticated_preference');
+    return res.status(200).json({ success: true, message: 'WhatsApp messages disabled.' });
+  } catch (err) {
+    console.error('[subscribe] WhatsApp opt-out failed:', err.message);
+    return res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+});
+
+// POST /api/subscribe/unsubscribe — legacy account unsubscribe also records consent.
+router.post('/unsubscribe', requireAuth, async (req, res) => {
+  try {
+    const requestedPhone = req.body?.phone || req.subscriber.phone;
+    if (requestedPhone !== req.subscriber.phone) {
+      return res.status(403).json({ success: false, error: 'Phone number does not match the authenticated account.' });
     }
 
-    await updateSubscriberStatus(subscriber.id, 'paused');
-
+    await setWhatsAppConsent(req.subscriber.phone, 'opted_out', 'authenticated_unsubscribe');
+    const statusUpdate = await updateSubscriberStatus(req.subscriber.id, 'paused');
+    if (!statusUpdate.success) {
+      console.error('[subscribe] WhatsApp opt-out saved but subscription pause failed.');
+      return res.status(500).json({ success: false, error: 'Messages are disabled, but account status could not be updated.' });
+    }
     return res.status(200).json({ success: true, message: 'Unsubscribed successfully.' });
   } catch (err) {
-    console.error('[subscribe] POST /api/unsubscribe error:', err.message);
+    console.error('[subscribe] POST /unsubscribe error:', err.message);
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 });

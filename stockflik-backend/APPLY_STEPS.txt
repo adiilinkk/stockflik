@@ -1,0 +1,63 @@
+STOCKFLIK DURABLE TELEGRAM RETRY PATCH
+=====================================
+
+Files in this bundle are replacements/additions for the existing backend.
+No production operation has been performed.
+
+REPLACE these files in D:\stockflik-github\stockflik-backend:
+  jobs\sendSummary.js
+  services\db.js
+  server.js
+
+ADD these files:
+  services\telegramRetryWorker.js
+  telegram_durable_retry_migration.sql
+  test\telegram-retry-worker.test.js
+
+IMPORTANT:
+1. Back up the three replacement files first. Do not overwrite your .env files.
+2. Apply telegram_durable_retry_migration.sql to the stockflik-staging Supabase
+   project only, after inspecting it. Do not rerun telegram_delivery_migration.sql.
+3. Do not apply this migration to production yet.
+4. The retry worker is started only when scheduled jobs are enabled. Staging
+   mode skips the worker and Telegram sender remains disabled.
+5. Existing in-memory retries remain as a short-delay optimization. Durable
+   database polling is the recovery mechanism after a process restart.
+6. Uncertain and partially accepted Telegram sends remain terminal; the worker
+   only claims definite failures recorded as status='failed'.
+
+LOCAL VALIDATION (PowerShell):
+  cd D:\stockflik-github\stockflik-backend
+  node --check jobs\sendSummary.js
+  node --check services\db.js
+  node --check services\telegramRetryWorker.js
+  node --check server.js
+  node --test test\telegram-delivery.test.js test\telegram-retry.test.js test\telegram-retry-worker.test.js
+  npm.cmd run test:staging
+
+After the staging migration, verify:
+  SELECT column_name
+  FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='telegram_delivery_logs'
+    AND column_name IN ('message_text','post_send_status')
+  ORDER BY column_name;
+
+  SELECT routine_name
+  FROM information_schema.routines
+  WHERE routine_schema='public'
+    AND routine_name IN (
+      'reserve_telegram_delivery_v2',
+      'claim_due_telegram_retries',
+      'complete_telegram_summary_delivery_v2'
+    )
+  ORDER BY routine_name;
+
+Expected: 2 columns and 3 functions.
+
+LIMITATIONS:
+- Syntax checks passed in the preparation environment.
+- Full Node tests could not be executed here because this environment does not
+  contain the project's npm dependencies (dotenv was missing). Run the commands
+  above in the actual repository where node_modules is installed.
+- The migration has not been executed by this patch preparation.
+- No real Telegram sends, production SQL, deployment, commit, or push occurred.

@@ -2,6 +2,7 @@ require('dotenv').config();
 
 const crypto   = require('crypto');
 const Razorpay = require('razorpay');
+const { assertPaymentsEnabled } = require('./stagingMode');
 
 // Lazy singleton — only created on first use so missing env vars don't crash at import
 let _client = null;
@@ -22,6 +23,7 @@ function getClient() {
 // ── 1. createSubscription ─────────────────────────────────────────────────────
 
 async function createSubscription(subscriberId, notes = {}, opts = {}) {
+  assertPaymentsEnabled();
   const planId = opts.plan_id || process.env.RAZORPAY_PLAN_ID;
   if (!planId) throw new Error('RAZORPAY_PLAN_ID must be set in .env');
 
@@ -62,6 +64,7 @@ async function createSubscription(subscriberId, notes = {}, opts = {}) {
 // ── 4. cancelSubscription ─────────────────────────────────────────────────────
 
 async function cancelSubscription(subscriptionId, cancelAtCycleEnd = true) {
+  assertPaymentsEnabled();
   if (!subscriptionId) throw new Error('subscriptionId required');
   return getClient().subscriptions.cancel(subscriptionId, cancelAtCycleEnd);
 }
@@ -69,6 +72,7 @@ async function cancelSubscription(subscriptionId, cancelAtCycleEnd = true) {
 // ── 5. pauseSubscription ──────────────────────────────────────────────────────
 
 async function pauseSubscription(subscriptionId) {
+  assertPaymentsEnabled();
   if (!subscriptionId) throw new Error('subscriptionId required');
   return getClient().subscriptions.pause(subscriptionId, { pause_at: 'now' });
 }

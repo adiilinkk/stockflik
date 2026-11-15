@@ -18,8 +18,13 @@ const { fetchMarketData }               = require('../services/marketData');
 const { generateMarketSummary, generateABTest } = require('../services/gemini');
 const { runMorningSummary }             = require('../jobs/sendSummary');
 const { createSubscription }            = require('../services/razorpay');
+const { isWhatsAppRecipientEligible }   = require('../services/whatsappEligibility');
+const telegramService = require('../services/telegram');
+const telegramDb = require('../services/db');
+const { isTelegramBriefingEligible } = require('../services/telegramEligibility');
 const {
-  getSubscriberByPhone,
+  getSubscriberByPhoneStrict,
+  getWhatsAppConsentBySubscriberId,
   setSubscriberSubscription,
 } = require('../services/db');
 
@@ -47,6 +52,108 @@ router.post('/login', (req, res) => {
 
 // Apply auth to all routes defined after this line
 router.use(adminAuth);
+
+function telegramEligible(subscriber, state, now = Date.now()) {
+  return isTelegramBriefingEligible(subscriber, state, now);
+}
+
+async function selectTelegramTargets(body) {
+  const { isAll, ids } = normalizeTelegramTarget(body);
+  const subscribers = await telegramDb.getTelegramAdminSubscribers(ids || undefined);
+  const recipientRows = await telegramDb.getTelegramRecipients(subscribers.map((s) => s.id));
+  const stateById = new Map(recipientRows.map((row) => [row.subscriber_id, row]));
+  const eligible = subscribers.filter((s) => telegramEligible(s, stateById.get(s.id)));
+  return { eligible, total: isAll ? subscribers.length : ids.length, skipped: (isAll ? subscribers.length : ids.length) - eligible.length };
+}
+
+function normalizeTelegramTarget(body = {}) {
+  const isAll = body.scope === 'all';
+  const ids = !isAll && Array.isArray(body.subscriber_ids)
+    ? [...new Set(body.subscriber_ids.filter((id) => typeof id === 'string').slice(0, 500))]
+    : null;
+  if (!isAll && (!ids || ids.length === 0)) throw Object.assign(new Error('Select at least one subscriber.'), { status: 400 });
+  return { isAll, ids };
+}
+
+function personalizeTelegramMessage(message, name) {
+  const safeName = String(name || '').trim() || 'there';
+  return String(message).replace(/\{\{\s*name\s*\}\}/gi, safeName);
+}
+
+router.post('/telegram/preview', async (req, res) => {
+  try {
+    const { eligible, total, skipped } = await selectTelegramTargets(req.body || {});
+    return res.json({ success: true, eligible: eligible.length, skipped, total, preview: String(req.body?.message || '').slice(0, 20000) });
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, error: err.status ? err.message : 'Could not prepare Telegram preview.' });
+  }
+});
+
+router.get('/telegram/contacts', async (req, res) => {
+  try {
+    const subscribers = await telegramDb.getTelegramAdminSubscribers();
+    const states = await telegramDb.getTelegramRecipients(subscribers.map((s) => s.id));
+    const stateById = new Map(states.map((state) => [state.subscriber_id, state]));
+    return res.json(subscribers.map((subscriber) => ({
+      id: subscriber.id,
+      connected: Boolean(stateById.get(subscriber.id)?.connected),
+      briefing_enabled: Boolean(stateById.get(subscriber.id)?.briefing_enabled),
+    })));
+  } catch (err) {
+    console.error('[admin] Telegram contact status lookup failed');
+    return res.status(500).json({ success: false, error: 'Could not load Telegram contact statuses.' });
+  }
+});
+
+router.post('/telegram/send', async (req, res) => {
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!message || message.length > 20000) return res.status(400).json({ success: false, error: 'Enter a message up to 20,000 characters.' });
+  try {
+    const { eligible, total, skipped: initiallySkipped } = await selectTelegramTargets(req.body || {});
+    let successful = 0;
+    let failed = 0;
+    let skipped = initiallySkipped;
+    for (const subscriber of eligible) {
+      try {
+        const result = await telegramService.sendToSubscriber(
+          subscriber.id, personalizeTelegramMessage(message, subscriber.name), { purpose: 'admin_custom' }
+        );
+        if (result.success) {
+          await telegramDb.logTelegramDelivery(subscriber.id, 'admin_custom', 'sent', null, result.messageIds || (result.messageId ? [result.messageId] : []));
+          successful++;
+        } else if (result.skipped) {
+          await telegramDb.logTelegramDelivery(subscriber.id, 'admin_custom', 'skipped', result.error, result.messageIds || []);
+          skipped++;
+        } else {
+          await telegramDb.logTelegramDelivery(subscriber.id, 'admin_custom', 'failed', result.error || 'Telegram delivery failed', result.messageIds || []);
+          failed++;
+        }
+      } catch (error) {
+        failed++;
+        try { await telegramDb.logTelegramDelivery(subscriber.id, 'admin_custom', 'failed', 'Telegram delivery failed'); } catch (_) {}
+      }
+    }
+    return res.json({ success: true, eligible: eligible.length, skipped, successful, failed, total });
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, error: err.status ? err.message : 'Could not send Telegram messages.' });
+  }
+});
+
+router.get('/telegram/history', async (req, res) => {
+  try {
+    const logs = await telegramDb.getTelegramDeliveryHistory(req.query.limit);
+    const subscribers = await telegramDb.getTelegramAdminSubscribers([...new Set(logs.map((log) => log.subscriber_id).filter(Boolean))]);
+    const byId = new Map(subscribers.map((s) => [s.id, s]));
+    return res.json(logs.map((log) => ({
+      id: log.id, name: byId.get(log.subscriber_id)?.name || 'Deleted account',
+      message_type: log.message_type, status: log.status, error: log.error_message,
+      created_at: log.created_at, sent_at: log.sent_at,
+    })));
+  } catch (err) {
+    console.error('[admin] Telegram history lookup failed');
+    return res.status(500).json({ success: false, error: 'Could not load Telegram delivery history.' });
+  }
+});
 
 // ── GET /api/admin/stats ──────────────────────────────────────────────────────
 
@@ -276,7 +383,14 @@ router.post('/send-test', async (req, res) => {
       return res.status(400).json({ error: 'Please enter a valid Indian mobile number with +91' });
     }
 
-    const result = await sendTextMessage(phone, message);
+    const subscriber = await getSubscriberByPhoneStrict(phone);
+    if (!subscriber) return res.status(404).json({ success: false, error: 'Subscriber not found.' });
+    const consent = await getWhatsAppConsentBySubscriberId(subscriber.id);
+    if (!isWhatsAppRecipientEligible(subscriber, consent, { purpose: 'admin' })) {
+      return res.status(409).json({ success: false, error: 'Subscriber is not eligible for WhatsApp delivery.' });
+    }
+
+    const result = await sendTextMessage(phone, message, 'marketing');
 
     if (result.success) {
       return res.json({ success: true });
@@ -334,9 +448,13 @@ router.post('/send-payment-link', async (req, res) => {
       return res.status(400).json({ error: 'Please enter a valid Indian mobile number with +91' });
     }
 
-    const subscriber = await getSubscriberByPhone(phone);
+    const subscriber = await getSubscriberByPhoneStrict(phone);
     if (!subscriber || subscriber.status === 'deleted') {
       return res.status(404).json({ error: 'Subscriber not found' });
+    }
+    const consent = await getWhatsAppConsentBySubscriberId(subscriber.id);
+    if (!isWhatsAppRecipientEligible(subscriber, consent, { purpose: 'admin' })) {
+      return res.status(409).json({ success: false, error: 'Subscriber is not eligible for WhatsApp delivery.' });
     }
 
     const subscription = await createSubscription(subscriber.id, { phone, source: 'admin' });
@@ -349,7 +467,7 @@ router.post('/send-payment-link', async (req, res) => {
       `Pay here: ${subscription.short_url}\n\n` +
       `— Stockflik 📈`;
 
-    const result = await sendTextMessage(phone, message);
+    const result = await sendTextMessage(phone, message, 'transactional');
 
     if (!result.success) {
       return res.status(500).json({
@@ -383,4 +501,7 @@ router.get('/webhooks', async (req, res) => {
   }
 });
 
+router.normalizeTelegramTarget = normalizeTelegramTarget;
+router.telegramEligible = telegramEligible;
+router.personalizeTelegramMessage = personalizeTelegramMessage;
 module.exports = router;
