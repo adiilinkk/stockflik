@@ -75,7 +75,6 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.static(path.join(__dirname)));
 app.use(morgan('dev'));
 
 // ── Razorpay webhook — needs raw body for HMAC, mount BEFORE express.json ────
@@ -186,22 +185,45 @@ app.use('/api/subscribe', subscribeLimiter, subscribeRouter);
 app.use('/api/telegram/link', telegramAccountLimiter);
 app.use('/api/telegram/preferences', telegramAccountLimiter);
 app.use('/api/telegram', telegramRouter);
-// Root handler: GET / serves the landing page UNLESS this is Meta's verification
-// handshake (which carries hub.mode). Meta GETs fall through to the webhook
-// router below; everything else gets the static landing page.
-app.get('/', (req, res, next) => {
-  if (req.query['hub.mode']) return next();
-  return res.sendFile(require('path').join(__dirname, 'stockflik-public.html'));
+// Public pages are served only from this fixed allowlist. Request paths never
+// participate in filesystem path construction.
+const PUBLIC_ROOT = path.resolve(__dirname);
+const PUBLIC_FILES = Object.freeze({
+  '/': 'stockflik-public.html',
+  '/stockflik-public.html': 'stockflik-public.html',
+  '/stockflik-public': 'stockflik-public.html',
+  '/stockflik-portal.html': 'stockflik-portal.html',
+  '/stockflik-portal': 'stockflik-portal.html',
+  '/stockflik-admin.html': 'stockflik-admin.html',
+  '/stockflik-admin': 'stockflik-admin.html',
+  '/stockflik-legal.html': 'stockflik-legal.html',
+  '/stockflik-legal': 'stockflik-legal.html',
+  '/stockflik-stats.html': 'stockflik-stats.html',
+  '/stockflik-stats': 'stockflik-stats.html',
+  '/lighthouse-admin.html': 'lighthouse-admin.html',
+  '/lighthouse-admin': 'lighthouse-admin.html',
+  '/logo_f.png': 'logo_f.png',
 });
 
-app.use('/',             webhookRouter);
+function sendPublicFile(req, res, next) {
+  // Preserve Meta's verification handshake on GET /.
+  if (req.path === '/' && req.query['hub.mode']) return next();
 
-// Static HTML/CSS/JS served from project root. Mounted after the API + webhook
-// routes so they take precedence over any path that accidentally collides.
-app.use(express.static(__dirname, {
-  index: false,
-  extensions: ['html'],
-}));
+  const filename = PUBLIC_FILES[req.path];
+  if (!filename) return next();
+
+  const filePath = path.resolve(PUBLIC_ROOT, filename);
+  const relativePath = path.relative(PUBLIC_ROOT, filePath);
+  if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) return next();
+
+  return res.sendFile(filePath, { maxAge: 0 }, (err) => {
+    if (err) next(err);
+  });
+}
+
+app.get(Object.keys(PUBLIC_FILES), sendPublicFile);
+
+app.use('/',             webhookRouter);
 
 // ── Global error handler ──────────────────────────────────────────────────────
 
@@ -215,6 +237,7 @@ app.use((err, req, res, next) => {
 
 // ── Cron job — weekdays 8:15 AM IST ──────────────────────────────────────────
 
+function startServer() {
 const jobsStarted = registerScheduledJobs(cron, [
   {
     expression: '15 8 * * 1-5',
@@ -266,5 +289,7 @@ app.listen(PORT, isStagingMode() ? '127.0.0.1' : '0.0.0.0', () => {
   console.log('Cron: Weekdays 8:15 AM IST');
   console.log('====================================');
 });
+}
 
+if (require.main === module) startServer();
 module.exports = app;
