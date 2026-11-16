@@ -24,6 +24,8 @@ const { router: telegramRouter } = require('./routes/telegram');
 const { logRequest }     = require('./services/db');
 const { startPasswordResetWorker } = require('./services/passwordResetWorker');
 const { start: startTelegramRetryWorker } = require('./services/telegramRetryWorker');
+const { start: startTelegramChannelRetryWorker } = require('./services/telegramChannelRetryWorker');
+const razorpayWebhookWorker = require('./services/razorpayWebhookWorker');
 const { runMorningSummary }   = require('./jobs/sendSummary');
 const {
   runHourlyTrialCheck,
@@ -200,8 +202,6 @@ const PUBLIC_FILES = Object.freeze({
   '/stockflik-legal': 'stockflik-legal.html',
   '/stockflik-stats.html': 'stockflik-stats.html',
   '/stockflik-stats': 'stockflik-stats.html',
-  '/lighthouse-admin.html': 'lighthouse-admin.html',
-  '/lighthouse-admin': 'lighthouse-admin.html',
   '/logo_f.png': 'logo_f.png',
 });
 
@@ -238,6 +238,7 @@ app.use((err, req, res, next) => {
 // ── Cron job — weekdays 8:15 AM IST ──────────────────────────────────────────
 
 function startServer() {
+  if (!isStagingMode()) razorpayWebhookWorker.start();
 const jobsStarted = registerScheduledJobs(cron, [
   {
     expression: '15 8 * * 1-5',
@@ -268,7 +269,10 @@ const jobsStarted = registerScheduledJobs(cron, [
 // Recovery OTP requests are processed from the service-role-only database queue.
 // A database claim ensures only one app instance handles each queued request.
 startPasswordResetWorker();
-if (jobsStarted) startTelegramRetryWorker();
+if (jobsStarted) {
+  startTelegramRetryWorker();
+  if (String(process.env.TELEGRAM_CHANNEL_ID || '').trim()) startTelegramChannelRetryWorker();
+}
 
 if (jobsStarted) {
   console.log('Cron jobs scheduled:');

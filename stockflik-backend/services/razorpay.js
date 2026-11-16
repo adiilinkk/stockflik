@@ -61,6 +61,12 @@ async function createSubscription(subscriberId, notes = {}, opts = {}) {
   return subscription;
 }
 
+async function fetchSubscription(subscriptionId) {
+  assertPaymentsEnabled();
+  if (!subscriptionId) throw new Error('subscriptionId required');
+  return getClient().subscriptions.fetch(subscriptionId);
+}
+
 // ── 4. cancelSubscription ─────────────────────────────────────────────────────
 
 async function cancelSubscription(subscriptionId, cancelAtCycleEnd = true) {
@@ -117,6 +123,7 @@ function safeEqual(a, b) {
 
 module.exports = {
   createSubscription,
+  fetchSubscription,
   cancelSubscription,
   pauseSubscription,
   verifyCheckoutSignature,
