@@ -63,7 +63,12 @@ function parseYahoo(data) {
                            ? parseFloat((((price - prevClose) / prevClose) * 100).toFixed(2))
                            : null;
 
-    return { price, change_pct: changePct };
+    return {
+      price,
+      change_pct: changePct,
+      as_of: Number.isFinite(Number(meta.regularMarketTime)) ? new Date(Number(meta.regularMarketTime) * 1000).toISOString() : null,
+      source: 'Yahoo Finance chart API',
+    };
   } catch {
     return null;
   }
@@ -99,7 +104,9 @@ async function fetchMarketData() {
     gainers:    [],
     losers:     [],
     vix:        null,
-    fetched_at: new Date().toISOString(),
+    fetched_at: null,
+    sources: ['NSE India public endpoints', 'Yahoo Finance chart API'],
+    fii_dii: null,
   };
 
   // ── Step 1: NSE Cookies ─────────────────────────────────────────────────────
@@ -130,6 +137,8 @@ async function fetchMarketData() {
       result.nifty.pre_open   = meta.lastPrice       ?? meta.last      ?? null;
       result.nifty.change     = meta.change          ?? null;
       result.nifty.change_pct = meta.pChange         ?? meta.perChange ?? null;
+      result.nifty.as_of = meta.lastUpdateTime ?? meta.timestamp ?? null;
+      result.nifty.source = 'NSE India pre-open endpoint';
       console.log(
         `[marketData] Step 2: Nifty pre-open = ${result.nifty.pre_open}, ` +
         `change = ${result.nifty.change_pct}%`
@@ -163,14 +172,14 @@ async function fetchMarketData() {
     const rawG = data?.data?.data ?? data?.data ?? data ?? [];
     const rows = Array.isArray(rawG) ? rawG : [];
     result.gainers = rows
-      .sort((a, b) => (b.perChange ?? b.pChange ?? 0) - (a.perChange ?? a.pChange ?? 0))
+      .filter((s) => s && typeof s.symbol === 'string' && Number.isFinite(Number(s.perChange ?? s.pChange)))
+      .sort((a, b) => Number(b.perChange ?? b.pChange) - Number(a.perChange ?? a.pChange))
       .slice(0, 5)
       .map((s) => {
-        const pct = s.perChange ?? s.pChange ?? 0;
-        return `${s.symbol} +${parseFloat(pct).toFixed(1)}%`;
+        return { symbol: s.symbol, change_pct: Number(s.perChange ?? s.pChange), as_of: data?.timestamp ?? data?.data?.timestamp ?? null, source: 'NSE India live-analysis endpoint' };
       });
 
-    console.log(`[marketData] Step 3: Gainers — ${result.gainers.join(', ')}`);
+    console.log(`[marketData] Step 3: Gainers — ${result.gainers.map((row) => row.symbol).join(', ')}`);
   } catch (err) {
     console.log(`[marketData] Step 3: Failed — ${err.message}`);
   }
@@ -187,14 +196,14 @@ async function fetchMarketData() {
     const rawL = data?.data?.data ?? data?.data ?? data ?? [];
     const rows = Array.isArray(rawL) ? rawL : [];
     result.losers = rows
-      .sort((a, b) => (a.perChange ?? a.pChange ?? 0) - (b.perChange ?? b.pChange ?? 0))
+      .filter((s) => s && typeof s.symbol === 'string' && Number.isFinite(Number(s.perChange ?? s.pChange)))
+      .sort((a, b) => Number(a.perChange ?? a.pChange) - Number(b.perChange ?? b.pChange))
       .slice(0, 5)
       .map((s) => {
-        const pct = s.perChange ?? s.pChange ?? 0;
-        return `${s.symbol} ${parseFloat(pct).toFixed(1)}%`;
+        return { symbol: s.symbol, change_pct: Number(s.perChange ?? s.pChange), as_of: data?.timestamp ?? data?.data?.timestamp ?? null, source: 'NSE India live-analysis endpoint' };
       });
 
-    console.log(`[marketData] Step 4: Losers — ${result.losers.join(', ')}`);
+    console.log(`[marketData] Step 4: Losers — ${result.losers.map((row) => row.symbol).join(', ')}`);
   } catch (err) {
     console.log(`[marketData] Step 4: Failed — ${err.message}`);
   }
@@ -207,7 +216,7 @@ async function fetchMarketData() {
     { key: 'sp500',      url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=2d',  label: 'S&P 500'    },
     { key: 'nasdaq',     url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?interval=1d&range=2d',  label: 'Nasdaq'     },
     { key: 'nikkei',     url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EN225?interval=1d&range=2d',  label: 'Nikkei'     },
-    { key: 'gift_nifty', url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1d&range=2d',  label: 'GIFT Nifty' },
+    // Yahoo symbol ^NSEI is Nifty 50, not GIFT Nifty. Leave GIFT Nifty unavailable.
   ];
 
   for (const target of yahooTargets) {
@@ -242,8 +251,8 @@ async function fetchMarketData() {
     );
 
     if (vixEntry) {
-      result.vix = vixEntry.lastPrice ?? vixEntry.last ?? null;
-      console.log(`[marketData] Step 6: India VIX = ${result.vix}`);
+      result.vix = { value: vixEntry.lastPrice ?? vixEntry.last ?? null, as_of: vixEntry.lastUpdateTime ?? vixEntry.timestamp ?? null, source: 'NSE India all-indices endpoint' };
+      console.log(`[marketData] Step 6: India VIX = ${result.vix.value}`);
     } else {
       console.log('[marketData] Step 6: INDIA VIX entry not found in allIndices response');
     }
@@ -253,8 +262,9 @@ async function fetchMarketData() {
 
   // ── Done ────────────────────────────────────────────────────────────────────
 
+  result.fetched_at = new Date().toISOString();
   console.log('[marketData] All steps complete. Returning market data.');
   return result;
 }
 
-module.exports = { fetchMarketData };
+module.exports = { fetchMarketData, parseYahoo };

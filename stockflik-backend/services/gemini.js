@@ -1,15 +1,16 @@
+'use strict';
+
 require('dotenv').config();
 
 const Groq = require('groq-sdk');
-const { getConfig } = require('./db');
+const { splitTelegramMessage, TELEGRAM_MESSAGE_LIMIT } = require('./telegram');
 
-const MODEL    = 'llama-3.3-70b-versatile';
-const FALLBACK = 'Markets opening today. Global cues mixed. Watch key Nifty levels. Trade carefully. — Stockflik 📈';
-
-const DEFAULT_PROMPT = 'You are a senior market analyst writing a WhatsApp pre-market brief for Indian retail investors — both beginners and experienced. Use the market data provided. Start with market mood: BULLISH/CAUTIOUS/BEARISH with one emoji and one sentence why. Then 4 sections: Global Cues (2-3 lines, what it means not just numbers), Nifty Outlook (likely open, key support, key resistance, what to watch), Sectors and Stocks to Watch (3 specific points with stock names and action guidance), One Thing to Avoid Today (one specific caution). End with: Key level to watch: Nifty [NUMBER]. Above = bullish. Below = stay cautious. Footer: Stockflik 📈. Rules: under 300 words, use WhatsApp bold with asterisks, never say buy or sell, sound like a knowledgeable warm friend, every section must use actual data provided.';
+const MODEL = 'llama-3.3-70b-versatile';
+const MAX_AI_INTERPRETATION_CHARS = 650;
+const DEFAULT_PROMPT = `Write exactly one short, neutral interpretation for an Indian pre-market briefing using only the supplied verified observations. Start with "Overall,". Do not state or infer prices, levels, percentages, flows, stock names, events, causes, forecasts, recommendations, or facts. Do not add headings, dates, or figures. Describe only a cautious general market tone. Clearly treat this as interpretation, not data.`;
+const FREE_TIER_PROMPT = DEFAULT_PROMPT;
 
 let _client = null;
-
 function getClient() {
   if (!_client) {
     if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is not set in environment');
@@ -18,163 +19,114 @@ function getClient() {
   return _client;
 }
 
-// ── User message builder ──────────────────────────────────────────────────────
+function isFiniteNumber(value) {
+  return value !== null && value !== undefined &&
+    (typeof value === 'number' || typeof value === 'string') &&
+    !(typeof value === 'string' && value.trim() === '') && Number.isFinite(Number(value));
+}
+
+function isUsableSourceTime(value, now = Date.now()) {
+  if (!value) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && parsed <= now + 5 * 60_000 && now - parsed <= 72 * 60 * 60_000;
+}
+
+function verifiedObservations(data = {}, { tier = 'premium' } = {}) {
+  const rows = [];
+  const add = (label, item, fields) => {
+    if (!isUsableSourceTime(item?.as_of)) return;
+    for (const [key, title, suffix = ''] of fields) {
+      if (isFiniteNumber(item?.[key])) rows.push(`${label} ${title}: ${Number(item[key])}${suffix}${item.as_of ? ` (as of ${item.as_of})` : ''}`);
+    }
+  };
+  if (tier !== 'free') add('Nifty pre-open', data.nifty, [['pre_open', 'level'], ['change_pct', 'change', '%']]);
+  for (const [key, label] of [['sp500', 'S&P 500'], ['nasdaq', 'Nasdaq'], ['nikkei', 'Nikkei'], ['gift_nifty', 'GIFT Nifty']]) {
+    add(label, data.global?.[key], [['price', 'reported level'], ['change_pct', 'change', '%']]);
+  }
+  if (tier !== 'free' && isUsableSourceTime(data.vix?.as_of) && isFiniteNumber(data.vix?.value ?? data.vix)) rows.push(`India VIX: ${Number(data.vix?.value ?? data.vix)} (as of ${data.vix.as_of})`);
+  if (tier !== 'free') for (const row of data.gainers || []) if (row && typeof row.symbol === 'string' && isFiniteNumber(row.change_pct) && isUsableSourceTime(row.as_of)) rows.push(`Gainer ${row.symbol}: ${Number(row.change_pct)}% (as of ${row.as_of})`);
+  if (tier !== 'free') for (const row of data.losers || []) if (row && typeof row.symbol === 'string' && isFiniteNumber(row.change_pct) && isUsableSourceTime(row.as_of)) rows.push(`Loser ${row.symbol}: ${Number(row.change_pct)}% (as of ${row.as_of})`);
+  return rows;
+}
 
 function buildUserMessage(marketData) {
-  const { nifty, global: g, gainers, losers, vix } = marketData;
-
-  const fmt    = (val) => (val != null ? val : 'N/A');
-  const fmtPct = (val) => (val != null ? `${val}%` : 'N/A');
-
-  const niftyBlock = `NIFTY DATA:
-Previous Close: ${fmt(nifty?.prev_close)}
-Pre-Open Level: ${fmt(nifty?.pre_open)}
-Change: ${fmt(nifty?.change)} (${fmtPct(nifty?.change_pct)})`;
-
-  const globalBlock = `GLOBAL MARKETS:
-S&P 500: ${fmt(g?.sp500?.price)} (${fmtPct(g?.sp500?.change_pct)})
-Nasdaq: ${fmt(g?.nasdaq?.price)} (${fmtPct(g?.nasdaq?.change_pct)})
-Nikkei: ${fmt(g?.nikkei?.price)} (${fmtPct(g?.nikkei?.change_pct)})
-GIFT Nifty: ${fmt(g?.gift_nifty?.price)} (${fmtPct(g?.gift_nifty?.change_pct)})`;
-
-  const gainersLine = gainers?.length ? gainers.join(', ') : 'N/A';
-  const losersLine  = losers?.length  ? losers.join(', ')  : 'N/A';
-
-  const today = new Date().toLocaleDateString('en-IN', {
-    weekday:  'long',
-    year:     'numeric',
-    month:    'long',
-    day:      'numeric',
-    timeZone: 'Asia/Kolkata',
-  });
-
-  return `Here is today's pre-market market data for Indian markets:
-
-${niftyBlock}
-
-${globalBlock}
-
-TOP GAINERS YESTERDAY: ${gainersLine}
-TOP LOSERS YESTERDAY: ${losersLine}
-INDIA VIX: ${fmt(vix)}
-Date: ${today}
-
-Generate the pre-market WhatsApp brief now.`;
+  const tier = marketData?._report_tier || 'premium';
+  return `Verified observations follow. These are the only facts available. No FII/DII data is supplied.\n${verifiedObservations(marketData, { tier }).join('\n') || 'No verified numeric observations are available.'}\n\nReturn only a brief qualitative interpretation. Do not repeat or add facts.`;
 }
 
-// ── generateMarketSummary ─────────────────────────────────────────────────────
+function validateInterpretation(raw, marketData) {
+  if (typeof raw !== 'string') return null;
+  const text = raw.trim().replace(/^```(?:text|markdown)?\s*/i, '').replace(/\s*```$/, '').trim();
+  if (!text || text.length > MAX_AI_INTERPRETATION_CHARS || !/^Overall,\s/i.test(text) || /[.!?].+\S|\n|\b(?:FII|DII|buy|sell|target|support|resistance|will|likely|expected|forecast|tomorrow|today's event|driven by|because|due to)\b/i.test(text)) return null;
+  if (/[₹$€£]|\b\d+(?:[,.]\d+)*(?:\s*%|\s*(?:points?|pts|crore|lakh))?\b/i.test(text)) return null;
+  if (/\b[A-Z][a-z]{2,}\b|\b[A-Z]{2,}\b/.test(text.slice('Overall,'.length))) return null;
+  const suppliedNames = new Set([...(marketData?.gainers || []), ...(marketData?.losers || [])].map((r) => typeof r === 'string' ? r.split(/\s+/)[0] : r?.symbol).filter(Boolean).map((s) => s.toLowerCase()));
+  if ([...suppliedNames].some((name) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}\\b`, 'i').test(text))) return null;
+  if (/(?:\b(?:nifty|bank nifty|sensex|vix|gift nifty)\b)[^.!?]{0,50}\b(?:at|to|above|below|near|reach|hit)\b/i.test(text)) return null;
+  return text;
+}
 
-async function generateMarketSummary(marketData, customPrompt) {
+async function requestInterpretation(marketData, customPrompt, dependencies = {}) {
+  if (!verifiedObservations(marketData).length) return { status: 'failed', reason: 'no_verified_market_observations' };
   try {
-    console.log('[groq] Starting market summary generation...');
-
-    let systemPrompt = customPrompt;
-    if (!systemPrompt) {
-      console.log('[groq] No custom prompt — loading gemini_prompt from configs...');
-      const config = await getConfig();
-      systemPrompt = config.gemini_prompt || DEFAULT_PROMPT;
-      const source = config.gemini_prompt ? 'DB' : 'hardcoded default';
-      console.log(`[groq] System prompt loaded from ${source}`);
-    } else {
-      console.log('[groq] Using provided custom prompt');
-    }
-
-    const userMessage = buildUserMessage(marketData);
-    console.log('[groq] User message built');
-
-    console.log('[groq] Calling Groq API...');
-
-    const completion = await getClient().chat.completions.create({
+    // Database and ad-hoc prompts are intentionally ignored: they may request unsupported claims.
+    const systemPrompt = DEFAULT_PROMPT;
+    const client = (dependencies.getClient || getClient)();
+    const completion = await client.chat.completions.create({
       model: MODEL,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user',   content: userMessage  },
-      ],
-      temperature:      0.7,
-      max_tokens:       700,
+      messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: buildUserMessage(marketData) }],
+      temperature: 0.2,
+      max_tokens: 180,
     });
-
-    const text = completion.choices[0]?.message?.content?.trim();
-    if (!text) throw new Error('Groq returned empty response');
-
-    console.log(`[groq] Summary generated successfully (${text.length} chars)`);
-    return text;
-
-  } catch (err) {
-    console.error(`[groq] generateMarketSummary failed — ${err.message}`);
-    return FALLBACK;
+    const text = validateInterpretation(completion?.choices?.[0]?.message?.content, marketData);
+    if (!text || text.length > TELEGRAM_MESSAGE_LIMIT) return { status: 'failed', reason: 'invalid_model_response' };
+    return { status: 'complete', interpretation: text };
+  } catch (error) {
+    console.error(`[groq] Interpretation generation failed: ${error.message}`);
+    return { status: 'failed', reason: 'ai_provider_failure' };
   }
 }
 
-// ── generateFreeMessage ───────────────────────────────────────────────────────
-// Teaser version of the brief shown to free-tier users. Mood + global cues are
-// unlocked; Nifty levels and stocks are deliberately redacted to nudge upgrade.
-
-const FREE_TIER_PROMPT =
-  `You are a senior market analyst writing a TEASER WhatsApp pre-market brief ` +
-  `for free-tier Indian retail investors. Use the market data provided. ` +
-  `Structure exactly: ` +
-  `1) Market mood line: BULLISH/CAUTIOUS/BEARISH with one emoji and one short sentence why. ` +
-  `2) *Global Cues* section: 2-3 lines, what it means not just numbers — use the actual data. ` +
-  `3) *Nifty Outlook* section: replace the entire body with exactly this line: ` +
-  `🔒 Upgrade to see exact support/resistance ` +
-  `4) *Sectors & Stocks to Watch* section: replace the entire body with exactly this line: ` +
-  `🔒 Upgrade to unlock today's stock picks ` +
-  `5) Footer: Stockflik 📈 ` +
-  `Rules: under 180 words total, use WhatsApp bold with asterisks, never say buy or sell, ` +
-  `warm tone, do NOT mention any specific Nifty level numbers in your output, ` +
-  `do NOT mention any specific stock names in your output.`;
-
-async function generateFreeMessage(marketData) {
-  try {
-    console.log('[groq] Starting FREE-tier teaser generation...');
-
-    const userMessage = buildUserMessage(marketData);
-
-    const completion = await getClient().chat.completions.create({
-      model: MODEL,
-      messages: [
-        { role: 'system', content: FREE_TIER_PROMPT },
-        { role: 'user',   content: userMessage     },
-      ],
-      temperature: 0.6,
-      max_tokens:  500,
-    });
-
-    const text = completion.choices[0]?.message?.content?.trim();
-    if (!text) throw new Error('Groq returned empty teaser response');
-
-    console.log(`[groq] Teaser generated (${text.length} chars)`);
-    return text;
-  } catch (err) {
-    console.error(`[groq] generateFreeMessage failed — ${err.message}`);
-    return (
-      `📈 *Stockflik — Pre-market brief*\n\n` +
-      `*Global Cues*\nGlobal markets mixed overnight. Watch GIFT Nifty for direction.\n\n` +
-      `*Nifty Outlook*\n🔒 Upgrade to see exact support/resistance\n\n` +
-      `*Sectors & Stocks to Watch*\n🔒 Upgrade to unlock today's stock picks\n\n` +
-      `— Stockflik 📈`
-    );
-  }
+function makeReport(marketData, interpretation, tier) {
+  const observations = verifiedObservations(marketData, { tier });
+  if (!observations.length) return null;
+  const lines = [
+    `Stockflik ${tier === 'free' ? 'Free' : 'Market'} Brief`,
+    `Market data retrieved: ${marketData.fetched_at || 'timestamp unavailable'}`,
+    '',
+    'Verified market observations:',
+    ...observations.slice(0, tier === 'free' ? 4 : 12).map((line) => `• ${line}`),
+    ...(marketData.fii_dii?.as_of && Array.isArray(marketData.fii_dii?.values)
+      ? [`FII/DII (source ${marketData.fii_dii.as_of}): ${marketData.fii_dii.values.join(', ')}`]
+      : ['FII/DII flows: unavailable from configured market-data sources']),
+  ];
+  if (tier === 'free') lines.push('', 'Premium Nifty levels and stock lists are not included in the free brief.');
+  if (interpretation) lines.push('', 'Interpretation (AI-generated):', interpretation);
+  else lines.unshift('LIMITED SERVICE — AI interpretation is unavailable; verified observations only.');
+  lines.push('', 'For information only; not investment advice.');
+  const result = lines.join('\n');
+  return splitTelegramMessage(result).length === 1 ? result : null;
 }
 
-// ── generateABTest ────────────────────────────────────────────────────────────
+async function generateReport(marketData, tier, customPrompt, dependencies) {
+  const input = tier === 'free' ? { ...marketData, nifty: null, gainers: [], losers: [], vix: null, _report_tier: 'free' } : marketData;
+  const generated = await requestInterpretation(input, customPrompt, dependencies);
+  const message = makeReport(input, generated.status === 'complete' ? generated.interpretation : null, tier);
+  if (!message) return { status: 'failed', reason: generated.reason || 'no_verified_market_observations' };
+  return { status: generated.status, message, reason: generated.reason || null };
+}
+
+async function generateMarketSummary(marketData, customPrompt, dependencies) { return generateReport(marketData, 'premium', customPrompt, dependencies); }
+async function generateFreeMessage(marketData, dependencies) { return generateReport(marketData, 'free', FREE_TIER_PROMPT, dependencies); }
 
 async function generateABTest(marketData, promptA, promptB) {
-  console.log('[groq] Starting A/B test — generating two variants...');
-
-  const [message_a, message_b] = await Promise.all([
-    generateMarketSummary(marketData, promptA),
-    generateMarketSummary(marketData, promptB),
-  ]);
-
-  console.log('[groq] A/B test complete');
-
-  return { message_a, message_b, market_data: marketData };
+  const [a, b] = await Promise.all([generateMarketSummary(marketData, promptA), generateMarketSummary(marketData, promptB)]);
+  return { message_a: a.message || null, message_b: b.message || null, market_data: marketData };
 }
 
 module.exports = {
-  generateMarketSummary,
-  generateFreeMessage,
-  generateABTest,
+  generateMarketSummary, generateFreeMessage, generateABTest,
+  buildUserMessage, verifiedObservations, validateInterpretation, makeReport,
+  DEFAULT_PROMPT, FREE_TIER_PROMPT, MAX_AI_INTERPRETATION_CHARS,
+  isUsableSourceTime,
 };
