@@ -409,7 +409,7 @@ select.fi3{cursor:pointer;}
 
       <span class="sb-sec">System</span>
       <div class="sbi" onclick="nav('config',this)"><span class="sbi-icon">⚙️</span>Config</div>
-      <div class="sbi" onclick="nav('webhooks',this)"><span class="sbi-icon">🔌</span>Webhooks<span class="sbi-badge">1</span></div>
+      <div class="sbi" onclick="nav('webhooks',this)"><span class="sbi-icon">🔌</span>Telegram Delivery</div>
     </nav>
     <div class="sb-foot">
       <div class="sb-user">
@@ -447,40 +447,32 @@ select.fi3{cursor:pointer;}
           <div><div class="pt">Dashboard</div><div class="pd">Good morning, Aditya. Here's your overview.</div></div>
         </div>
         <div class="sg">
-          <div class="sc gold"><div class="sc-lbl">Total Contacts</div><div class="sc-val">24</div><div class="sc-ch">+3 this week</div></div>
-          <div class="sc green"><div class="sc-lbl">Subscribed</div><div class="sc-val">18</div><div class="sc-ch">75% of total</div></div>
-          <div class="sc blue"><div class="sc-lbl">Free Tier</div><div class="sc-val">4</div><div class="sc-sub">6 summaries avg left</div></div>
-          <div class="sc red"><div class="sc-lbl">Paused</div><div class="sc-val">2</div><div class="sc-sub">Since last week</div></div>
-          <div class="sc purple"><div class="sc-lbl">Sent Today</div><div class="sc-val">18</div><div class="sc-ch">100% delivered</div></div>
+          <div class="sc gold"><div class="sc-lbl">Total Subscribers</div><div class="sc-val">—</div><div class="sc-ch">Backend data</div></div>
+          <div class="sc green"><div class="sc-lbl">Active Paid</div><div class="sc-val">—</div><div class="sc-ch">Paid status</div></div>
+          <div class="sc blue"><div class="sc-lbl">Free Subscribers</div><div class="sc-val">—</div><div class="sc-sub">Free status</div></div>
+          <div class="sc red"><div class="sc-lbl">Telegram Connected</div><div class="sc-val">—</div><div class="sc-sub">Active connections</div></div>
+          <div class="sc purple"><div class="sc-lbl">Briefing Opt-ins</div><div class="sc-val">—</div><div class="sc-ch">Telegram</div></div>
         </div>
         <div class="ns">
           <div class="ns-l">
             <div class="ns-dot"></div>
-            <div><div class="ns-txt">Next scheduled send</div><div class="ns-time">08:00 AM · Asia/Kolkata · Tomorrow</div></div>
+            <div><div class="ns-txt">Next scheduled briefing</div><div class="ns-time" id="nextExecution">Unavailable</div></div>
           </div>
           <button class="btn btn-p" onclick="sendNow()">▶ Send Now</button>
         </div>
+        <div class="card" style="margin-top:16px;"><div class="card-h"><span class="card-title">Recent Telegram Delivery History</span></div><div id="telegramDeliveryHistory">Loading…</div></div>
+        <div class="card" style="margin-top:16px;"><div class="card-h"><span class="card-title">Shared Channel Delivery</span><span id="channelDeliveryCounts">Unavailable</span></div><div id="channelDeliveryHistory">Channel migration/data unavailable.</div></div>
         <div class="twocol">
           <div class="card">
             <div class="card-h"><span class="card-title">Recent Activity</span><span class="card-action" onclick="nav('summaries',null)">View all →</span></div>
-            <div id="actFeed">
-            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">18 summaries sent — 100% delivered</div><div class="act-time">Today, 08:00 AM</div></div></div>
-            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">New subscriber: Rahul Sharma</div><div class="act-time">Yesterday, 3:42 PM</div></div></div>
-            <div class="act-item"><div class="act-dot act-r"></div><div><div class="act-txt">WhatsApp API token expired — re-auth needed</div><div class="act-time">Mar 23, 9:04 AM</div></div></div>
-            <div class="act-item"><div class="act-dot act-y"></div><div><div class="act-txt">Config updated: Claude model changed</div><div class="act-time">Mar 22, 11:30 AM</div></div></div>
-            <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">20 summaries sent — 100% delivered</div><div class="act-time">Mar 22, 08:00 AM</div></div></div>
-            </div>
+            <div id="actFeed">Loading genuine activity…</div>
           </div>
           <div class="card">
-            <div class="card-h"><span class="card-title">Performance</span></div>
+            <div class="card-h"><span class="card-title">Telegram Monitoring</span></div>
             <div class="pb-row">
-              <div><div class="pb-label"><span>Success Rate (7d)</span><span style="color:var(--green);">96.2%</span></div><div class="pb-track"><div class="pb-fill" style="width:96.2%;background:var(--green);"></div></div></div>
-              <div><div class="pb-label"><span>Subscription Rate</span><span style="color:var(--gold);">75%</span></div><div class="pb-track"><div class="pb-fill" style="width:75%;background:var(--gold);"></div></div></div>
-              <div><div class="pb-label"><span>Free Tier Used</span><span style="color:var(--blue);">40%</span></div><div class="pb-track"><div class="pb-fill" style="width:40%;background:var(--blue);"></div></div></div>
-              <div class="div"></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Total messages</span><span>340</span></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Est. MRR</span><span style="color:var(--gold);">₹1,800</span></div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Active since</span><span>Mar 1, 2026</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Delivery window</span><span>Latest 250 records</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Scheduler health</span><span id="schedulerHealth">Unavailable</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--t3);">Last result</span><span id="lastBriefingResult">Unavailable</span></div>
             </div>
           </div>
         </div>
@@ -497,7 +489,7 @@ select.fi3{cursor:pointer;}
           <button class="btn btn-g" onclick="toast('All paused','⏸')">⏸ Pause All</button>
           <button class="btn btn-g" onclick="toast('All resumed','▶')">▶ Resume All</button>
           <button class="btn btn-g" onclick="toast('Exported CSV','📄')">↓ Export CSV</button>
-          <span style="margin-left:auto;color:var(--t3);">24 contacts total</span>
+          <span style="margin-left:auto;color:var(--t3);" id="contactsCount">Subscribers: unavailable</span>
         </div>
         <div class="tw">
           <div class="t-header">
@@ -524,7 +516,7 @@ select.fi3{cursor:pointer;}
       <!-- SUMMARIES -->
       <div class="tab-p" id="tab-summaries">
         <div class="ph">
-          <div><div class="pt">Summaries</div><div class="pd">Full send history</div></div>
+          <div><div class="pt">Legacy WhatsApp History</div><div class="pd">Historical WhatsApp message logs</div></div>
           <button class="btn btn-g" onclick="toast('Exported','📄')">↓ Export</button>
         </div>
         <div class="tw">
@@ -702,11 +694,24 @@ Reply STOP to unsubscribe.</textarea>
       <!-- WEBHOOKS -->
       <div class="tab-p" id="tab-webhooks">
         <div class="ph">
-          <div><div class="pt">Webhook Logs</div><div class="pd">WhatsApp API call history</div></div>
+          <div><div class="pt">Telegram Delivery History</div><div class="pd">Persisted Telegram briefing outcomes</div></div>
           <div style="display:flex;gap:8px;">
             <select class="fi2"><option>All Status</option><option>Success</option><option>Failed</option></select>
             <button class="btn btn-g" onclick="toast('Logs cleared','🗑')">Clear</button>
           </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 16px;">
+          <div class="sc"><div class="sc-lbl">Webhook pending</div><div class="sc-val" id="payWhPending">Unavailable</div></div>
+          <div class="sc"><div class="sc-lbl">Webhook failed</div><div class="sc-val" id="payWhFailed">Unavailable</div></div>
+          <div class="sc"><div class="sc-lbl">Old pending claims</div><div class="sc-val" id="payWhClaims">Unavailable</div></div>
+          <div class="sc"><div class="sc-lbl">Oldest pending</div><div class="sc-val" id="payWhOldest" style="font-size:12px;">Unavailable</div></div>
+          <div class="sc"><div class="sc-lbl">Last processed</div><div class="sc-val" id="payWhLast" style="font-size:12px;">Unavailable</div></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:0 0 16px;">
+          <input class="fi2" id="reconcileSubscriberId" placeholder="Subscriber UUID" aria-label="Subscriber UUID">
+          <input class="fi2" id="reconcileSubscriptionId" placeholder="Razorpay subscription ID" aria-label="Razorpay subscription ID">
+          <button class="btn btn-p" onclick="reconcilePendingPayment()">Verify and link pending claim</button>
+          <span style="color:var(--t3);font-size:11px;">First verify the subscription and subscriber note in Razorpay Dashboard.</span>
         </div>
         <div class="tw"><div id="webhookList"></div></div>
       </div>
@@ -754,7 +759,8 @@ Reply STOP to unsubscribe.</textarea>
 
 <script>
 // ===== API =====
-const API_BASE = 'http://localhost:3000';
+const API_BASE = location.origin;
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 async function apiCall(endpoint, method = 'GET', body = null) {
   try {
@@ -762,8 +768,8 @@ async function apiCall(endpoint, method = 'GET', body = null) {
       method,
       headers: {
         'Content-Type': 'application/json',
-        'authorization': localStorage.getItem('adminPass') || ''
       },
+      credentials: 'same-origin',
       body: body ? JSON.stringify(body) : undefined
     });
     const data = await res.json();
@@ -776,15 +782,7 @@ async function apiCall(endpoint, method = 'GET', body = null) {
 }
 
 // ===== MOCK DATA (summaries fallback) =====
-const sumData=[
-  {date:'Apr 16, 2026',sent:18,ok:18,fail:0,status:'success'},
-  {date:'Apr 15, 2026',sent:18,ok:18,fail:0,status:'success'},
-  {date:'Apr 14, 2026',sent:17,ok:16,fail:1,status:'partial'},
-  {date:'Apr 13, 2026',sent:17,ok:17,fail:0,status:'success'},
-  {date:'Apr 12, 2026',sent:17,ok:17,fail:0,status:'success'},
-  {date:'Apr 11, 2026',sent:16,ok:16,fail:0,status:'success'},
-  {date:'Apr 10, 2026',sent:15,ok:15,fail:0,status:'success'},
-];
+const sumData=[];
 const pocSample=`🌐 *Global Markets*
 S&P Futures +0.41% · Nasdaq +0.62%
 Nikkei 225 +1.12% · Europe flat-to-positive
@@ -826,7 +824,6 @@ async function doLogin() {
   if (!pw) { toast('Enter password', '❌'); return; }
   try {
     await apiCall('/api/admin/login', 'POST', { password: pw });
-    localStorage.setItem('adminPass', pw);
     document.getElementById('login').classList.remove('show');
     document.getElementById('app').classList.add('show');
     toast('Welcome back, Aditya 👋', '✅');
@@ -839,7 +836,7 @@ async function doLogin() {
 document.getElementById('loginPw').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
 
 function doLogout() {
-  localStorage.removeItem('adminPass');
+  apiCall('/api/admin/logout', 'POST').catch(() => {});
   document.getElementById('app').classList.remove('show');
   document.getElementById('login').classList.add('show');
   document.getElementById('loginPw').value = '';
@@ -870,7 +867,7 @@ function toast(msg, icon='⬡') {
   const box = document.getElementById('toastBox');
   const t = document.createElement('div');
   t.className = 'toast';
-  t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  t.innerHTML = `<span>${escapeHtml(icon)}</span><span>${escapeHtml(msg)}</span>`;
   box.appendChild(t);
   setTimeout(() => { t.style.transition = 'opacity 0.3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
 }
@@ -878,25 +875,44 @@ function toast(msg, icon='⬡') {
 // ===== DASHBOARD =====
 async function loadDashboard() {
   try {
-    const stats = await apiCall('/api/admin/stats');
-    document.querySelector('#tab-dashboard .sc.gold .sc-val').textContent = stats.total || 0;
-    document.querySelector('#tab-dashboard .sc.green .sc-val').textContent = stats.subscribed || 0;
-    document.querySelector('#tab-dashboard .sc.blue .sc-val').textContent = stats.free_tier || 0;
-    document.querySelector('#tab-dashboard .sc.red .sc-val').textContent = stats.paused || 0;
-    document.querySelector('#tab-dashboard .sc.purple .sc-val').textContent = stats.sent_today || 0;
-  } catch(e) {}
-  try {
-    const activity = await apiCall('/api/admin/activity');
+    const data = await apiCall('/api/admin/dashboard');
+    const values = [data.subscribers.total, data.subscribers.paid, data.subscribers.free, data.telegram.connected, data.telegram.briefing_opt_ins];
+    document.querySelectorAll('#tab-dashboard .sg .sc-val').forEach((el, index) => el.textContent = values[index] ?? 'Unavailable');
+    document.getElementById('nextExecution').textContent = data.scheduler?.next_execution_at
+      ? new Date(data.scheduler.next_execution_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' · IST'
+      : 'Unavailable';
+    document.getElementById('schedulerHealth').textContent = data.scheduler?.health || 'Unavailable';
+    document.getElementById('lastBriefingResult').textContent = data.telegram.last_result
+      ? `${data.telegram.last_result.successful} sent / ${data.telegram.last_result.failed} failed`
+      : 'Unavailable';
     const feed = document.getElementById('actFeed');
-    if (feed && activity.length) {
-      feed.innerHTML = activity.map(a => `
-        <div class="act-item">
-          <div class="act-dot ${a.status==='sent'?'act-g':'act-r'}"></div>
-          <div><div class="act-txt">${a.name||a.phone} — ${a.status}</div>
-          <div class="act-time">${new Date(a.sent_at).toLocaleTimeString('en-IN')}</div></div>
-        </div>`).join('');
+    if (feed) {
+      const result = data.telegram.last_result;
+      feed.innerHTML = `<div class="act-item"><div class="act-dot ${result?.failed ? 'act-r' : 'act-g'}"></div><div><div class="act-txt">Latest Telegram delivery attempt: ${escapeHtml(data.telegram.last_recorded_delivery_at ? new Date(data.telegram.last_recorded_delivery_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'No recorded delivery')}</div><div class="act-time">${result ? `${result.successful} sent · ${result.failed} failed · ${result.pending} pending/unknown` : 'Execution result unavailable (no run identifier recorded)'}</div></div></div>
+      <div class="act-item"><div class="act-dot act-g"></div><div><div class="act-txt">Telegram deliveries: ${data.telegram.successful} successful · ${data.telegram.failed} failed (latest 250 records)</div><div class="act-time">Scheduler health: unavailable · ${escapeHtml(data.scheduler.health_reason)}</div></div></div>`;
     }
-  } catch(e) {}
+    const history = data.telegram.recent || [];
+    const historyContainer = document.getElementById('telegramDeliveryHistory');
+    if (historyContainer) historyContainer.innerHTML = history.map(row => `
+        <div class="act-item">
+          <div class="act-dot ${row.status==='sent'?'act-g':'act-r'}"></div>
+          <div><div class="act-txt">${escapeHtml(row.subscribers?.name || row.subscriber_id || 'Subscriber unavailable')} — ${escapeHtml(row.status)}${row.error_message ? ` · ${escapeHtml(row.error_message)}` : ''}</div>
+          <div class="act-time">${escapeHtml(new Date(row.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</div></div>
+        </div>`).join('') || 'No Telegram delivery records.';
+    document.getElementById('channelDeliveryCounts').textContent = data.channel?.available
+      ? `${data.channel.successful} sent · ${data.channel.failed} failed (latest 250)` : 'Unavailable';
+    const channelHistory = data.channel?.recent || [];
+    document.getElementById('channelDeliveryHistory').innerHTML = channelHistory.map(row => `
+      <div class="act-item"><div class="act-dot ${row.status==='sent'?'act-g':row.status==='failed'?'act-r':'act-y'}"></div>
+        <div><div class="act-txt">${escapeHtml(row.status)}${row.error_message ? ` · ${escapeHtml(row.error_message)}` : ''}</div>
+        <div class="act-time">${escapeHtml(new Date(row.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))} · Attempt ${Number(row.attempt_count) || 0}</div></div></div>`).join('') || (data.channel?.available ? 'No channel delivery records.' : 'Channel migration/data unavailable.');
+  } catch(e) {
+    document.querySelectorAll('#tab-dashboard .sc-val').forEach(el => el.textContent = 'Unavailable');
+    document.getElementById('nextExecution').textContent = 'Unavailable';
+    document.getElementById('actFeed').textContent = 'Dashboard data unavailable.';
+    document.getElementById('channelDeliveryCounts').textContent = 'Unavailable';
+    document.getElementById('channelDeliveryHistory').textContent = 'Channel delivery data unavailable.';
+  }
 }
 
 // ===== SEND NOW =====
@@ -913,6 +929,7 @@ let allContacts = [];
 async function loadContacts() {
   try {
     allContacts = await apiCall('/api/admin/subscribers');
+    document.getElementById('contactsCount').textContent = `Subscribers: ${allContacts.length}`;
     renderContacts(allContacts);
   } catch(e) {}
 }
@@ -922,21 +939,28 @@ function renderContacts(data) {
   const badgeMap = { paid:'bg-sub', subscribed:'bg-sub', free:'bg-free', paused:'bg-paused' };
   tbody.innerHTML = data.map(c => `
     <tr>
-      <td style="font-weight:600;">${c.name || '—'}</td>
-      <td style="color:var(--t2);">${c.phone}</td>
-      <td><span class="badge ${badgeMap[c.status]||'bg-free'}">${c.status}</span></td>
-      <td>${c.summary_count || 0}</td>
+      <td style="font-weight:600;">${escapeHtml(c.name || '—')}</td>
+      <td style="color:var(--t2);">${escapeHtml(c.phone)}</td>
+      <td><span class="badge ${badgeMap[c.status]||'bg-free'}">${escapeHtml(c.status)}</span></td>
+      <td>${Number(c.summary_count) || 0}</td>
       <td style="color:var(--t3);">${c.last_sent ? new Date(c.last_sent).toLocaleDateString('en-IN') : 'Never'}</td>
       <td><div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-g" style="font-size:10px;padding:4px 8px;"
-          onclick="editContact('${c.id}','${(c.name||'').replace(/'/g,'&#39;')}','${c.phone}','${c.status}')">Edit</button>
+          data-action="edit" data-id="${escapeHtml(c.id)}">Edit</button>
         ${c.status !== 'paid' ? `<button class="btn btn-g" style="font-size:10px;padding:4px 8px;"
-          onclick="sendPayLink('${c.phone}')">Pay Link</button>` : ''}
+          data-action="pay" data-phone="${escapeHtml(c.phone)}">Pay Link</button>` : ''}
         <button class="btn btn-d" style="font-size:10px;padding:4px 8px;"
-          onclick="deleteContact('${c.id}')">Del</button>
+          data-action="delete" data-id="${escapeHtml(c.id)}">Del</button>
       </div></td>
     </tr>`).join('');
 }
+
+document.getElementById('contactsTbody').addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]'); if (!button) return;
+  if (button.dataset.action === 'edit') editContact(button.dataset.id, '', '', '');
+  if (button.dataset.action === 'pay') sendPayLink(button.dataset.phone);
+  if (button.dataset.action === 'delete') deleteContact(button.dataset.id);
+});
 
 function filterContacts(q) {
   renderContacts(allContacts.filter(c =>
@@ -1016,13 +1040,13 @@ async function loadSummaries() {
     const tbody = document.getElementById('summTbody');
     tbody.innerHTML = data.map(s => `
       <tr>
-        <td style="color:var(--t2);">${new Date(s.sent_at).toLocaleDateString('en-IN')}</td>
-        <td>${s.phone || '—'}</td>
+        <td style="color:var(--t2);">${escapeHtml(s.sent_at ? new Date(s.sent_at).toLocaleDateString('en-IN') : 'Unavailable')}</td>
+        <td>${escapeHtml(s.phone || '—')}</td>
         <td style="color:var(--green);">${s.status === 'sent' ? 1 : 0}</td>
         <td style="color:${s.status==='failed'?'var(--red)':'var(--t3)'};">${s.status === 'failed' ? 1 : 0}</td>
-        <td><span class="badge ${s.status==='sent'?'bg-ok':'bg-fail'}">${s.status}</span></td>
+        <td><span class="badge ${s.status==='sent'?'bg-ok':'bg-fail'}">${escapeHtml(s.status)}</span></td>
         <td><button class="btn btn-g" style="font-size:10px;padding:4px 10px;"
-          onclick="showPreviewMsg(this.dataset.msg)" data-msg="${(s.message||'').replace(/`/g,'').replace(/"/g,'&quot;').substring(0,200)}">Preview</button></td>
+          onclick="showPreviewMsg(this.dataset.msg)" data-msg="${escapeHtml((s.message||'').substring(0,200))}">Preview</button></td>
       </tr>`).join('');
   } catch(e) {}
 }
@@ -1035,39 +1059,49 @@ function showPreviewMsg(msg) {
 // ===== WEBHOOKS =====
 async function loadWebhooks() {
   try {
-    const data = await apiCall('/api/admin/webhooks');
-    document.getElementById('webhookList').innerHTML = data.map(w => `
+    const data = await apiCall('/api/admin/dashboard');
+    document.getElementById('webhookList').innerHTML = (data.telegram.recent || []).map(w => `
       <div class="wh-item">
-        <div class="wh-time">${new Date(w.created_at).toLocaleTimeString('en-IN')}</div>
+        <div class="wh-time">${escapeHtml(new Date(w.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</div>
         <div class="wh-body">
-          <div class="wh-ct">${w.phone || '—'} <span style="color:var(--t3);font-size:10px;">[${w.event_type||'EVENT'}]</span></div>
-          <div class="wh-msg">${w.status || '—'}</div>
+          <div class="wh-ct">${escapeHtml(w.subscribers?.name || w.subscriber_id || 'Subscriber unavailable')} <span style="color:var(--t3);font-size:10px;">[${escapeHtml(w.message_type)}]</span></div>
+          <div class="wh-msg">${escapeHtml(w.error_message || '—')}</div>
         </div>
-        <span class="badge ${w.status==='delivered'?'bg-ok':'bg-fail'}">${w.status||'unknown'}</span>
+        <span class="badge ${w.status==='sent'?'bg-ok':'bg-fail'}">${escapeHtml(w.status||'unknown')}</span>
       </div>`).join('');
+    if (!data.telegram.recent?.length) renderWebhooks();
   } catch(e) { renderWebhooks(); }
 }
 
-function renderWebhooks() {
-  const wh = [
-    {time:'08:00:12',contact:'Rahul Sharma',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
-    {time:'08:00:11',contact:'Priya Nair',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
-    {time:'08:00:10',contact:'Sneha Kulkarni',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
-    {time:'Mar 23 09:04',contact:'Prerak Thakur',type:'SEND',status:'failed',code:502,msg:'WhatsApp API error: Session expired'},
-    {time:'08:00:08',contact:'Arjun Verma',type:'SEND',status:'success',code:200,msg:'Message delivered successfully'},
-    {time:'Mar 22 08:00',contact:'All (20)',type:'BATCH',status:'success',code:200,msg:'20/20 delivered successfully'},
-  ];
-  document.getElementById('webhookList').innerHTML = wh.map(w => `
-    <div class="wh-item">
-      <div class="wh-time">${w.time}</div>
-      <div class="wh-body">
-        <div class="wh-ct">${w.contact} <span style="color:var(--t3);font-size:10px;">[${w.type}]</span></div>
-        <div class="wh-msg">${w.msg}</div>
-      </div>
-      <span class="badge ${w.status==='success'?'bg-ok':'bg-fail'}">${w.status}</span>
-      <span style="font-size:10px;color:var(--t3);min-width:28px;text-align:right;">${w.code}</span>
-    </div>`).join('');
+async function loadPaymentHealth() {
+  const ids = ['payWhPending', 'payWhFailed', 'payWhClaims', 'payWhOldest', 'payWhLast'];
+  try {
+    const data = await apiCall('/api/admin/payment-health');
+    const showDate = value => value ? new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'None recorded';
+    document.getElementById(ids[0]).textContent = Number.isFinite(data.pending_count) ? data.pending_count : 'Unavailable';
+    document.getElementById(ids[1]).textContent = Number.isFinite(data.failed_count) ? data.failed_count : 'Unavailable';
+    document.getElementById(ids[2]).textContent = Number.isFinite(data.unreconciled_subscription_claims) ? data.unreconciled_subscription_claims : 'Unavailable';
+    document.getElementById(ids[3]).textContent = showDate(data.oldest_pending_at);
+    document.getElementById(ids[4]).textContent = showDate(data.last_success_at);
+  } catch (_) {
+    for (const id of ids) document.getElementById(id).textContent = 'Unavailable';
+  }
 }
+
+async function reconcilePendingPayment() {
+  const subscriber_id = document.getElementById('reconcileSubscriberId').value.trim();
+  const subscription_id = document.getElementById('reconcileSubscriptionId').value.trim();
+  if (!subscriber_id || !subscription_id || !confirm('Fetch this subscription from Razorpay and link it only if its subscriber note and plan match the existing pending claim?')) return;
+  try {
+    const result = await apiCall('/api/admin/payment-reconcile/link-pending', 'POST', { subscriber_id, subscription_id });
+    toast(result.message || 'Pending subscription linked for webhook processing.', '✓');
+    await loadPaymentHealth();
+  } catch (error) {
+    toast(error.message || 'Reconciliation could not be completed.', '⚠');
+  }
+}
+
+function renderWebhooks() { document.getElementById('webhookList').textContent = 'Telegram delivery history unavailable.'; }
 
 // ===== CHARTS =====
 function buildChart(id, data, color, suffix='') {
@@ -1091,7 +1125,7 @@ async function genPOC() {
       promptOverride ? { prompt_override: promptOverride } : {});
     out.textContent = res.message;
     prev.innerHTML = `<span class="ph-title">⬡ Stockflik Pre-Market Brief</span>
-      <div style="font-size:10px;line-height:1.6;color:#dde1e7;white-space:pre-wrap;">${res.message.substring(0,400)}</div>
+      <div style="font-size:10px;line-height:1.6;color:#dde1e7;white-space:pre-wrap;">${escapeHtml(String(res.message || '').substring(0,400))}</div>
       <div class="ph-ts">${new Date().toLocaleTimeString('en-IN')} ✓✓</div>`;
     toast('Summary generated ⚡', '✅');
   } catch(e) {
@@ -1206,27 +1240,28 @@ async function saveConfig() {
 // ===== INIT =====
 async function initAll() {
   await loadDashboard();
+  await loadPaymentHealth();
   await loadContacts();
   renderSummaries();
   renderWebhooks();
   await loadAnalytics();
   await loadConfig();
-  buildChart('growthChart',[12,13,13,14,14,15,16,16,17,18,19,20,22,24],'var(--gold)');
-  buildChart('successChart',[95,100,94,100,100,88,100,100,96,100,100,94,100,100],'var(--green)','%');
   const pocDate = document.getElementById('pocDate');
   if(pocDate) pocDate.value = new Date().toISOString().split('T')[0];
   setInterval(loadDashboard, 60000);
   setInterval(loadWebhooks, 30000);
+  setInterval(loadPaymentHealth, 30000);
 }
 
 // ===== PAGE LOAD =====
-if (localStorage.getItem('adminPass')) {
+try { localStorage.removeItem('adminPass'); } catch (_) {}
+document.getElementById('login').classList.add('show');
+fetch(API_BASE + '/api/admin/session', { credentials: 'same-origin' }).then(response => {
+  if (!response.ok) return;
   document.getElementById('login').classList.remove('show');
   document.getElementById('app').classList.add('show');
   initAll();
-} else {
-  document.getElementById('login').classList.add('show');
-}
+}).catch(() => {});
 </script>
 </body>
 </html>

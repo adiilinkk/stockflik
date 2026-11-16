@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const {
   getStats,
   getRecentActivity,
@@ -12,12 +13,19 @@ const {
   getConfig,
   saveConfig,
   getWebhookLogs,
+  getAdminDashboardData,
+  claimSubscriberSubscription,
+  completeSubscriberSubscriptionClaim,
+  releaseSubscriberSubscriptionClaim,
+  getRazorpayWebhookMetrics,
+  getSubscriberById,
+  reconcilePendingRazorpaySubscription,
 } = require('../services/db');
 const { validatePhone, sendTextMessage } = require('../services/whatsapp');
 const { fetchMarketData }               = require('../services/marketData');
 const { generateMarketSummary, generateABTest } = require('../services/gemini');
 const { runMorningSummary }             = require('../jobs/sendSummary');
-const { createSubscription }            = require('../services/razorpay');
+const { createSubscription, fetchSubscription } = require('../services/razorpay');
 const { isWhatsAppRecipientEligible }   = require('../services/whatsappEligibility');
 const telegramService = require('../services/telegram');
 const telegramDb = require('../services/db');
@@ -25,16 +33,26 @@ const { isTelegramBriefingEligible } = require('../services/telegramEligibility'
 const {
   getSubscriberByPhoneStrict,
   getWhatsAppConsentBySubscriberId,
-  setSubscriberSubscription,
 } = require('../services/db');
 
 const router = express.Router();
+const adminSessions = new Map();
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const SESSION_COOKIE = 'stockflik_admin_session';
+
+function readSessionCookie(req) {
+  const raw = req.headers.cookie || '';
+  const entry = raw.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${SESSION_COOKIE}=`));
+  return entry ? decodeURIComponent(entry.slice(SESSION_COOKIE.length + 1)) : '';
+}
 
 // ── Auth middleware ───────────────────────────────────────────────────────────
 
 function adminAuth(req, res, next) {
-  const auth = req.headers['authorization'];
-  if (!auth || auth !== process.env.ADMIN_PASSWORD) {
+  const token = readSessionCookie(req);
+  const expiresAt = adminSessions.get(token);
+  if (!token || !expiresAt || expiresAt <= Date.now()) {
+    if (token) adminSessions.delete(token);
     return res.status(401).json({ error: 'Unauthorized' });
   }
   next();
@@ -45,6 +63,11 @@ function adminAuth(req, res, next) {
 router.post('/login', (req, res) => {
   const { password } = req.body;
   if (password && password === process.env.ADMIN_PASSWORD) {
+    for (const [session, expiry] of adminSessions) if (expiry <= Date.now()) adminSessions.delete(session);
+    const token = crypto.randomBytes(32).toString('hex');
+    adminSessions.set(token, Date.now() + ADMIN_SESSION_TTL_MS);
+    const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${ADMIN_SESSION_TTL_MS / 1000}${secure}`);
     return res.json({ success: true });
   }
   return res.status(401).json({ error: 'Wrong password' });
@@ -52,6 +75,22 @@ router.post('/login', (req, res) => {
 
 // Apply auth to all routes defined after this line
 router.use(adminAuth);
+
+router.get('/session', (req, res) => res.json({ success: true }));
+
+router.post('/logout', (req, res) => {
+  adminSessions.delete(readSessionCookie(req));
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0${req.secure ? '; Secure' : ''}`);
+  return res.json({ success: true });
+});
+
+router.get('/dashboard', async (req, res) => {
+  try { return res.json(await getAdminDashboardData()); }
+  catch (err) {
+    console.error('[admin] dashboard lookup failed:', err.message);
+    return res.status(503).json({ success: false, error: 'Dashboard data is unavailable.' });
+  }
+});
 
 function telegramEligible(subscriber, state, now = Date.now()) {
   return isTelegramBriefingEligible(subscriber, state, now);
@@ -365,8 +404,13 @@ router.post('/preview', async (req, res) => {
   try {
     const { prompt_override } = req.body;
     const market_data = await fetchMarketData();
-    const message     = await generateMarketSummary(market_data, prompt_override || null);
-    return res.json({ message, market_data, generated_at: new Date() });
+    const report      = await generateMarketSummary(market_data, prompt_override || null);
+    return res.json({
+      message: report?.message || '',
+      generation_status: report?.status || 'failed',
+      market_data,
+      generated_at: new Date(),
+    });
   } catch (err) {
     console.error('[admin] /preview error:', err.message);
     return res.status(500).json({ error: err.message });
@@ -457,8 +501,24 @@ router.post('/send-payment-link', async (req, res) => {
       return res.status(409).json({ success: false, error: 'Subscriber is not eligible for WhatsApp delivery.' });
     }
 
-    const subscription = await createSubscription(subscriber.id, { phone, source: 'admin' });
-    await setSubscriberSubscription(subscriber.id, subscription.id);
+    if (subscriber.razorpay_subscription_id) {
+      return res.status(409).json({ success: false, error: 'Subscriber already has a subscription binding.' });
+    }
+    const claimId = `pending:${crypto.randomUUID()}`;
+    const claim = await claimSubscriberSubscription(subscriber.id, null, claimId, 'annual');
+    if (!claim.success) return res.status(claim.conflict ? 409 : 500).json({ success: false, error: 'Could not reserve subscription setup.' });
+    let subscription;
+    try {
+      subscription = await createSubscription(subscriber.id, { phone, name: subscriber.name || null, source: 'admin' });
+    } catch (err) {
+      const status = Number(err?.statusCode || err?.status);
+      if (status >= 400 && status < 500) await releaseSubscriberSubscriptionClaim(subscriber.id, claimId, null, null);
+      throw err;
+    }
+    if (!subscription?.id) return res.status(502).json({ success: false, error: 'Provider returned no subscription ID; setup requires reconciliation.' });
+    if (!await completeSubscriberSubscriptionClaim(subscriber.id, claimId, subscription.id)) {
+      return res.status(502).json({ success: false, error: 'Subscription was created but could not be linked; setup requires reconciliation.' });
+    }
 
     const name = subscriber.name ? `Hi ${subscriber.name},` : 'Hi,';
     const message =
@@ -501,7 +561,54 @@ router.get('/webhooks', async (req, res) => {
   }
 });
 
+router.get('/payment-health', async (req, res) => {
+  try {
+    const metrics = await getRazorpayWebhookMetrics();
+    return res.json({ success: true, ...metrics });
+  } catch (err) {
+    console.error('[admin] /payment-health error:', err.message);
+    return res.status(503).json({ success: false, error: 'Payment processing metrics unavailable.' });
+  }
+});
+
+router.post('/payment-reconcile/link-pending', async (req, res) => {
+  const subscriberId = String(req.body?.subscriber_id || '').trim();
+  const subscriptionId = String(req.body?.subscription_id || '').trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(subscriberId)
+      || !/^sub_[A-Za-z0-9]{4,100}$/.test(subscriptionId)) {
+    return res.status(400).json({ success: false, error: 'Invalid subscriber or subscription identifier.' });
+  }
+  try {
+    const subscriber = await getSubscriberById(subscriberId);
+    if (!subscriber || subscriber.status === 'deleted') return res.status(404).json({ success: false, error: 'Subscriber unavailable.' });
+    if (!/^pending:[0-9a-f-]{36}$/i.test(String(subscriber.razorpay_subscription_id || ''))) {
+      return res.status(409).json({ success: false, error: 'Subscriber has no pending subscription claim.' });
+    }
+    const providerSubscription = await fetchSubscription(subscriptionId);
+    if (providerSubscription?.id !== subscriptionId || providerSubscription?.notes?.subscriber_id !== subscriberId) {
+      return res.status(409).json({ success: false, error: 'Provider subscription ownership could not be verified.' });
+    }
+    const expectedPlanId = subscriber.plan_type === 'monthly'
+      ? process.env.RAZORPAY_MONTHLY_PLAN_ID : process.env.RAZORPAY_PLAN_ID;
+    if (!expectedPlanId || providerSubscription.plan_id !== expectedPlanId
+        || providerSubscription.notes?.plan_type !== subscriber.plan_type) {
+      return res.status(409).json({ success: false, error: 'Provider subscription plan does not match the pending account claim.' });
+    }
+    const result = await reconcilePendingRazorpaySubscription({
+      subscriberId, expectedClaim: subscriber.razorpay_subscription_id, subscriptionId,
+    });
+    if (!result?.linked) return res.status(409).json({ success: false, error: 'Pending claim changed or subscription is already linked.' });
+    require('../services/razorpayWebhookWorker').wake();
+    return res.json({ success: true, linked: true, failed_events_requeued: Number(result.requeued) || 0,
+      message: 'Provider ownership was verified. Webhook processing will update account status.' });
+  } catch (err) {
+    console.error('[admin] payment reconciliation failed:', String(err?.code || err?.name || 'error').slice(0, 80));
+    return res.status(503).json({ success: false, error: 'Provider or database verification failed; claim was not cleared.' });
+  }
+});
+
 router.normalizeTelegramTarget = normalizeTelegramTarget;
 router.telegramEligible = telegramEligible;
 router.personalizeTelegramMessage = personalizeTelegramMessage;
+router.adminAuth = adminAuth;
 module.exports = router;

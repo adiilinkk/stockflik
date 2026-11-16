@@ -547,16 +547,99 @@ async function getSubscriberBySubscriptionId(razorpaySubscriptionId) {
 
 async function setSubscriberSubscription(id, razorpaySubscriptionId) {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('subscribers')
       .update({ razorpay_subscription_id: razorpaySubscriptionId })
-      .eq('id', id);
+      .eq('id', id)
+      .is('razorpay_subscription_id', null)
+      .select('id')
+      .maybeSingle();
 
     if (error) throw error;
-    return { success: true };
+    return { success: Boolean(data), conflict: !data };
   } catch (err) {
     console.error('[db] setSubscriberSubscription:', err.message);
     return { success: false, error: err.message };
+  }
+}
+
+// Reserve the subscriber's subscription slot before making a provider request.
+// The sentinel is compare-and-set so concurrent creates cannot both proceed.
+async function claimSubscriberSubscription(id, expectedSubscriptionId, claimId, planType, previousPlanType = null) {
+  try {
+    let query = supabase
+      .from('subscribers')
+      .update({ razorpay_subscription_id: claimId, plan_type: planType, razorpay_claimed_at: new Date().toISOString(),
+        razorpay_previous_subscription_id: expectedSubscriptionId, razorpay_previous_plan_type: previousPlanType,
+        razorpay_claim_snapshot_captured: true })
+      .eq('id', id);
+    query = expectedSubscriptionId == null
+      ? query.is('razorpay_subscription_id', null)
+      : query.eq('razorpay_subscription_id', expectedSubscriptionId);
+    const { data, error } = await query.select('id').maybeSingle();
+    if (error) throw error;
+    return { success: Boolean(data), conflict: !data };
+  } catch (err) {
+    console.error('[db] claimSubscriberSubscription:', err.message);
+    return { success: false, error: err.message };
+  }
+}
+
+async function completeSubscriberSubscriptionClaim(id, claimId, razorpaySubscriptionId) {
+  try {
+    const { data, error } = await supabase
+      .from('subscribers')
+      .update({ razorpay_subscription_id: razorpaySubscriptionId, razorpay_claimed_at: null,
+        razorpay_previous_subscription_id: null, razorpay_previous_plan_type: null, razorpay_claim_snapshot_captured: false })
+      .eq('id', id)
+      .eq('razorpay_subscription_id', claimId)
+      .select('id')
+      .maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  } catch (err) {
+    console.error('[db] completeSubscriberSubscriptionClaim:', err.message);
+    return false;
+  }
+}
+
+async function releaseSubscriberSubscriptionClaim(id, claimId, previousSubscriptionId, previousPlanType) {
+  try {
+    const { data, error } = await supabase
+      .from('subscribers')
+      .update({ razorpay_subscription_id: previousSubscriptionId, plan_type: previousPlanType, razorpay_claimed_at: null,
+        razorpay_previous_subscription_id: null, razorpay_previous_plan_type: null, razorpay_claim_snapshot_captured: false })
+      .eq('id', id)
+      .eq('razorpay_subscription_id', claimId)
+      .select('id')
+      .maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  } catch (err) {
+    console.error('[db] releaseSubscriberSubscriptionClaim:', err.message);
+    return false;
+  }
+}
+
+// A verified Checkout callback may be replayed. Only the first callback may
+// move the subscriber into trial or reset the trial end date.
+async function activateTrialForSubscription(id, razorpaySubscriptionId, trialEndsAt) {
+  try {
+    const { data, error } = await supabase
+      .from('subscribers')
+      .update({ status: 'trial', trial_ends_at: new Date(trialEndsAt).toISOString() })
+      .eq('id', id)
+      .eq('razorpay_subscription_id', razorpaySubscriptionId)
+      .neq('status', 'trial')
+      .neq('status', 'paid')
+      .neq('status', 'deleted')
+      .select('id')
+      .maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  } catch (err) {
+    console.error('[db] activateTrialForSubscription:', err.message);
+    return false;
   }
 }
 
@@ -615,6 +698,7 @@ async function recordPayment({
   payment_method,
   event_type,
   raw_payload,
+  webhook_event_id,
 }) {
   try {
     const row = {
@@ -629,18 +713,17 @@ async function recordPayment({
       payment_method,
       event_type,
       raw_payload,
+      webhook_event_id,
     };
     Object.keys(row).forEach((k) => row[k] === undefined && delete row[k]);
 
-    // Upsert on razorpay_payment_id when present to dedupe webhook retries
-    let query = supabase.from('payments');
-    if (razorpay_payment_id) {
-      query = query.upsert(row, { onConflict: 'razorpay_payment_id' });
-    } else {
-      query = query.insert(row);
+    if (razorpay_payment_id || webhook_event_id) {
+      const { data, error } = await supabase.rpc('record_razorpay_payment_v2', { p_payment: row });
+      if (error) throw error;
+      if (data !== true) throw new Error('Payment ID is already associated with a different subscriber');
+      return { success: true };
     }
-    const { error } = await query;
-
+    const { error } = await supabase.from('payments').insert(row);
     if (error) throw error;
     return { success: true };
   } catch (err) {
@@ -925,6 +1008,58 @@ async function logWebhookEvent({ event_type, payload, processed = false }) {
   }
 }
 
+async function enqueueRazorpayWebhookEvent({ eventId, eventType, payload }) {
+  const { data, error } = await supabase.rpc('enqueue_razorpay_webhook_event', {
+    p_provider_event_id: eventId, p_event_type: eventType, p_payload: payload,
+  });
+  if (error) throw error;
+  return { success: true, inserted: Boolean(data?.inserted), id: data?.id || null };
+}
+
+async function claimRazorpayWebhookEvents(limit = 10) {
+  const { data, error } = await supabase.rpc('claim_razorpay_webhook_events', { p_limit: limit });
+  if (error) throw error;
+  return data || [];
+}
+
+async function finishRazorpayWebhookEvent(id, status, errorMessage = null, claimToken = null) {
+  const { data, error } = await supabase.rpc('finish_razorpay_webhook_event', {
+    p_event_id: id, p_status: status, p_error: errorMessage, p_claim_token: claimToken,
+  });
+  if (error) throw error;
+  return Boolean(data);
+}
+
+async function renewRazorpayWebhookEvent(id, claimToken) {
+  const { data, error } = await supabase.rpc('renew_razorpay_webhook_event', { p_event_id: id, p_claim_token: claimToken });
+  if (error) throw error;
+  return data === true;
+}
+
+async function getRazorpayWebhookMetrics() {
+  const { data, error } = await supabase.rpc('get_razorpay_webhook_metrics');
+  if (error) throw error;
+  return data || {};
+}
+
+async function applyRazorpaySubscriptionState({ subscriberId, subscriptionId, state, eventAt, trialEndsAt, paymentId, expiresAt }) {
+  const { data, error } = await supabase.rpc('apply_razorpay_subscription_state_v2', {
+    p_subscriber_id: subscriberId, p_subscription_id: subscriptionId, p_state: state,
+    p_event_at: eventAt, p_trial_ends_at: trialEndsAt || null,
+    p_payment_id: paymentId || null, p_expires_at: expiresAt || null,
+  });
+  if (error) throw error;
+  return { success: true, applied: data === 'applied', outcome: data };
+}
+
+async function reconcilePendingRazorpaySubscription({ subscriberId, expectedClaim, subscriptionId }) {
+  const { data, error } = await supabase.rpc('reconcile_pending_razorpay_subscription', {
+    p_subscriber_id: subscriberId, p_expected_claim: expectedClaim, p_subscription_id: subscriptionId,
+  });
+  if (error) throw error;
+  return data || { linked: false, requeued: 0 };
+}
+
 // ── 36. cancelSubscriberSubscription ──────────────────────────────────────────
 
 async function cancelSubscriberSubscription(id) {
@@ -1031,6 +1166,22 @@ async function setSubscriberReferredBy(subscriberId, referrerCode) {
   } catch (err) {
     console.error('[db] setSubscriberReferredBy:', err.message);
     return { success: false, error: err.message };
+  }
+}
+
+// The RPC commits referral assignment and the referrer's bonus together.
+// A retry returns already_applied after the first transaction has committed.
+async function applySubscriberReferral(subscriberId, referrerCode) {
+  try {
+    const { data, error } = await supabase.rpc('apply_subscriber_referral', {
+      p_subscriber_id: subscriberId,
+      p_referral_code: String(referrerCode || '').toUpperCase(),
+    });
+    if (error) throw error;
+    return { success: data === 'applied', status: data || 'failed' };
+  } catch (err) {
+    console.error('[db] applySubscriberReferral:', err.message);
+    return { success: false, status: 'failed', error: err.message };
   }
 }
 
@@ -1788,6 +1939,99 @@ async function getTelegramDeliveryHistory(limit = 100) {
   if (error) throw error;
   return data || [];
 }
+
+async function reserveTelegramChannelDelivery(idempotencyKey, messageText) {
+  const { data, error } = await supabase.rpc('reserve_telegram_channel_delivery', {
+    p_idempotency_key: idempotencyKey, p_message_text: messageText,
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.delivery_id || !row?.lease_token) return null;
+  return { id: Number(row.delivery_id), leaseToken: row.lease_token, attemptNumber: Number(row.attempt_number) };
+}
+
+async function claimDueTelegramChannelRetries(limit = 5) {
+  const { data, error } = await supabase.rpc('claim_due_telegram_channel_retries', {
+    p_limit: Math.min(Math.max(Number(limit) || 5, 1), 25),
+  });
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    id: Number(row.delivery_id), idempotencyKey: row.idempotency_key,
+    messageText: row.message_text, leaseToken: row.lease_token, attemptNumber: Number(row.attempt_number),
+  }));
+}
+
+async function finishTelegramChannelDelivery(logId, leaseToken, status, messageIds = [], errorMessage = null) {
+  const { data, error } = await supabase.rpc('finish_telegram_channel_delivery', {
+    p_log_id: logId, p_lease_token: leaseToken, p_status: status,
+    p_message_ids: messageIds || [], p_error_message: errorMessage || null,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function renewTelegramChannelDeliveryLease(logId, leaseToken) {
+  const { data, error } = await supabase.rpc('renew_telegram_channel_delivery_lease', {
+    p_log_id: logId, p_lease_token: leaseToken,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+async function getTelegramChannelDeliveryHistory(limit = 50) {
+  const { data, error } = await supabase.from('telegram_channel_delivery_logs')
+    .select('id, status, error_message, created_at, sent_at, attempt_count')
+    .order('created_at', { ascending: false }).limit(Math.min(Math.max(Number(limit) || 50, 1), 250));
+  if (error) throw error;
+  return data || [];
+}
+
+async function getAdminDashboardData() {
+  const [subscribers, paid, free, connections, preferences, deliveries] = await Promise.all([
+    supabase.from('subscribers').select('id', { count: 'exact', head: true }).neq('status', 'deleted'),
+    supabase.from('subscribers').select('id', { count: 'exact', head: true }).eq('status', 'paid')
+      .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${new Date().toISOString()}`),
+    supabase.from('subscribers').select('id', { count: 'exact', head: true }).eq('status', 'free'),
+    supabase.from('telegram_connections').select('subscriber_id', { count: 'exact', head: true }).is('disconnected_at', null),
+    supabase.from('telegram_preferences').select('subscriber_id', { count: 'exact', head: true }).eq('briefing_enabled', true),
+    supabase.from('telegram_delivery_logs').select('id, subscriber_id, status, message_type, idempotency_key, error_message, created_at, sent_at, subscribers(name)').eq('message_type', 'daily_briefing').order('created_at', { ascending: false }).limit(250),
+  ]);
+  for (const result of [subscribers, paid, free, connections, preferences, deliveries]) if (result.error) throw result.error;
+  const logs = deliveries.data || [];
+  let channelLogs = [];
+  let channelAvailable = true;
+  try {
+    const channelResult = await supabase.from('telegram_channel_delivery_logs')
+      .select('id, status, error_message, created_at, sent_at, attempt_count')
+      .order('created_at', { ascending: false }).limit(250);
+    if (channelResult.error) throw channelResult.error;
+    channelLogs = channelResult.data || [];
+  } catch {
+    channelAvailable = false;
+  }
+  const lastDeliveryAt = logs[0]?.created_at || null;
+  const lastIdempotencyKey = logs[0]?.idempotency_key || null;
+  const lastRun = lastIdempotencyKey ? logs.filter((row) => row.idempotency_key === lastIdempotencyKey) : [];
+  const istNow = new Date(Date.now() + 330 * 60 * 1000);
+  const nextIst = new Date(istNow);
+  nextIst.setUTCHours(8, 15, 0, 0);
+  if (nextIst <= istNow) nextIst.setUTCDate(nextIst.getUTCDate() + 1);
+  while ([0, 6].includes(nextIst.getUTCDay())) nextIst.setUTCDate(nextIst.getUTCDate() + 1);
+  return {
+    subscribers: { total: subscribers.count, paid: paid.count, free: free.count },
+    telegram: { connected: connections.count, briefing_opt_ins: preferences.count,
+      successful: logs.filter((r) => r.status === 'sent').length, failed: logs.filter((r) => r.status === 'failed').length,
+      last_recorded_delivery_at: lastDeliveryAt, last_result: lastRun.length ? { successful: lastRun.filter((r) => r.status === 'sent').length, failed: lastRun.filter((r) => r.status === 'failed').length, pending: lastRun.filter((r) => ['pending', 'unknown'].includes(r.status)).length } : null,
+      recent: logs.slice(0, 50),
+    },
+    channel: { available: channelAvailable,
+      successful: channelLogs.filter((r) => r.status === 'sent').length,
+      failed: channelLogs.filter((r) => r.status === 'failed').length,
+      recent: channelLogs.slice(0, 50),
+    },
+    scheduler: { schedule: 'Weekdays at 8:15 AM Asia/Kolkata', next_execution_at: new Date(nextIst.getTime() - 330 * 60 * 1000).toISOString(), health: 'unavailable', health_reason: 'The scheduler does not persist runtime health.' },
+  };
+}
 // ── Exports ───────────────────────────────────────────────────────────────────
 
 module.exports = {
@@ -1816,6 +2060,10 @@ module.exports = {
   getSubscriberById,
   getSubscriberBySubscriptionId,
   setSubscriberSubscription,
+  claimSubscriberSubscription,
+  completeSubscriberSubscriptionClaim,
+  releaseSubscriberSubscriptionClaim,
+  activateTrialForSubscription,
   markSubscriberPaid,
   markSubscriberUnpaid,
   recordPayment,
@@ -1832,11 +2080,19 @@ module.exports = {
   getPaymentsForPhone,
   logRequest,
   logWebhookEvent,
+  enqueueRazorpayWebhookEvent,
+  claimRazorpayWebhookEvents,
+  finishRazorpayWebhookEvent,
+  renewRazorpayWebhookEvent,
+  getRazorpayWebhookMetrics,
+  applyRazorpaySubscriptionState,
+  reconcilePendingRazorpaySubscription,
   cancelSubscriberSubscription,
   getSubscriberByReferralCode,
   setSubscriberReferralCode,
   setSubscriberReferredBy,
   applyReferralBonus,
+  applySubscriberReferral,
   countReferralsThisMonth,
   findTrialsExpiringInWindow,
   findExpiredTrials,
@@ -1889,6 +2145,12 @@ module.exports = {
   completeTelegramSummaryDelivery,
   logTelegramDelivery,
   getTelegramDeliveryHistory,
+  reserveTelegramChannelDelivery,
+  claimDueTelegramChannelRetries,
+  finishTelegramChannelDelivery,
+  renewTelegramChannelDeliveryLease,
+  getTelegramChannelDeliveryHistory,
+  getAdminDashboardData,
   deleteSession,
   deleteAllSessionsForSubscriber,
 };
