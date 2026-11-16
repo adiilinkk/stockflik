@@ -7,6 +7,7 @@ const { isTelegramSubscriptionEligible } = require('./telegramEligibility');
 const TELEGRAM_MESSAGE_LIMIT = 4096;
 const TELEGRAM_API_ROOT = 'https://api.telegram.org';
 const TELEGRAM_LEASE_RENEW_INTERVAL_MS = 60 * 1000;
+const TELEGRAM_CHANNEL_ID_PATTERN = /^(?:-\d+|@[A-Za-z0-9_]{5,32})$/;
 
 function createTelegramLeaseKeeper(claim, renewLease, {
   intervalMs = TELEGRAM_LEASE_RENEW_INTERVAL_MS,
@@ -69,7 +70,10 @@ function createTelegramService({ fetchImpl = global.fetch, sleep = (ms) => new P
       return { success: false, outcome: 'definite_failure', error: 'telegram_not_configured', messageIds: [] };
     }
     if (!fetchImpl) return { success: false, outcome: 'definite_failure', error: 'fetch_unavailable', messageIds: [] };
-    if (!/^\d+$/.test(String(chatId))) return { success: false, outcome: 'definite_failure', error: 'invalid_private_chat', messageIds: [] };
+    const validChatId = options.allowChannelId
+      ? TELEGRAM_CHANNEL_ID_PATTERN.test(String(chatId))
+      : /^\d+$/.test(String(chatId));
+    if (!validChatId) return { success: false, outcome: 'definite_failure', error: 'invalid_chat_id', messageIds: [] };
 
     const messageIds = [];
     const chunks = splitTelegramMessage(message);
@@ -125,7 +129,6 @@ function createTelegramService({ fetchImpl = global.fetch, sleep = (ms) => new P
               : Number(response.status) >= 400 && Number(response.status) < 500 && body?.ok !== true
                 ? 'definite_failure' : 'uncertain',
             error: `telegram_api_error_${Number(response.status) || 'unknown'}`,
-            description: typeof body?.description === 'string' ? body.description.slice(0, 300) : null,
             retryAfter: Number.isFinite(retryAfter) ? retryAfter : null,
             messageIds,
           };
@@ -174,7 +177,21 @@ function createTelegramService({ fetchImpl = global.fetch, sleep = (ms) => new P
     }
   }
 
-  return { sendMessage, sendToSubscriber };
+  async function sendToChannel(message, options = {}) {
+    const channelId = String(process.env.TELEGRAM_CHANNEL_ID || '').trim();
+    if (!channelId) {
+      return { success: false, outcome: 'definite_failure', error: 'telegram_channel_not_configured', messageIds: [] };
+    }
+    if (!TELEGRAM_CHANNEL_ID_PATTERN.test(channelId)) {
+      return { success: false, outcome: 'definite_failure', error: 'telegram_channel_id_invalid', messageIds: [] };
+    }
+    return sendMessage(channelId, message, {
+      allowChannelId: true,
+      beforeSend: async () => typeof options.shouldContinue !== 'function' || Boolean(await options.shouldContinue()),
+    });
+  }
+
+  return { sendMessage, sendToSubscriber, sendToChannel };
 }
 
 const service = createTelegramService();
@@ -186,4 +203,5 @@ module.exports = {
   safePlainText,
   TELEGRAM_MESSAGE_LIMIT,
   TELEGRAM_LEASE_RENEW_INTERVAL_MS,
+  TELEGRAM_CHANNEL_ID_PATTERN,
 };

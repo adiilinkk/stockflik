@@ -12,6 +12,7 @@ const {
   getConfig,
 } = require('../services/db');
 const { isTelegramBriefingEligible } = require('../services/telegramEligibility');
+const { buildPublicTelegramBriefing, deliverTelegramChannelBriefing } = require('./telegramChannelSummary');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -152,34 +153,65 @@ async function runMorningSummary({ scheduleRetry = scheduleTelegramSummaryRetry 
   try {
     console.log('STOCKFLIK: Morning summary job started at', new Date().toISOString());
 
-    const config = await getConfig();
-
     const marketData = await fetchMarketData();
     if (!marketData || !marketData.nifty) {
       console.log('STOCKFLIK: Market data fetch failed — aborting job');
       return { success: false, reason: 'market_data_failed' };
     }
 
-    // Pre-generate both message variants once per run.
-    const [premiumMessage, freeMessage] = await Promise.all([
+    // Start the public path before private AI generation. It consumes only the
+    // fetched market data and does not depend on private report generation.
+    const now = new Date();
+    const channelPromise = (async () => {
+      if (!String(process.env.TELEGRAM_CHANNEL_ID || '').trim()) return { status: 'disabled', reason: 'channel_not_configured' };
+      try {
+        const publicMessage = buildPublicTelegramBriefing(marketData, now);
+        return publicMessage
+          ? await deliverTelegramChannelBriefing(publicMessage, `weekday-channel-brief:${istBriefingKey(now)}`)
+          : { status: 'skipped', reason: 'no_fresh_verified_public_market_data' };
+      } catch {
+        console.error('[summary] Telegram channel delivery failed independently.');
+        return { status: 'failed', error: 'telegram_channel_delivery_unavailable' };
+      }
+    })();
+
+    // Private variants are generated independently of channel content.
+    const generated = await Promise.allSettled([
       generateMarketSummary(marketData),
       generateFreeMessage(marketData),
     ]);
+    const reportResult = (entry) => {
+      if (entry.status !== 'fulfilled') return { status: 'failed', message: null };
+      // Keep string results accepted for legacy injected implementations/tests.
+      if (typeof entry.value === 'string') return { status: 'complete', message: entry.value };
+      return {
+        status: entry.value?.status === 'complete' ? 'complete' : entry.value?.message ? 'degraded' : 'failed',
+        message: typeof entry.value?.message === 'string' ? entry.value.message : null,
+      };
+    };
+    const premiumReport = reportResult(generated[0]);
+    const freeReport = reportResult(generated[1]);
+    const premiumMessage = premiumReport.message;
+    const freeMessage = freeReport.message;
 
-    if (!premiumMessage || premiumMessage.trim() === '') {
-      console.log('STOCKFLIK: Premium message generation failed — aborting job');
-      return { success: false, reason: 'generation_failed' };
+    if (premiumMessage) console.log('STOCKFLIK: Generated premium message.');
+    if (freeMessage) console.log('STOCKFLIK: Generated free-tier teaser.');
+
+    const channelResult = await channelPromise;
+
+    let config;
+    try {
+      config = await getConfig();
+    } catch (error) {
+      console.error('[summary] Private briefing configuration unavailable after channel attempt.');
+      return { success: false, reason: 'private_configuration_unavailable', channel: channelResult };
     }
-
-    console.log('STOCKFLIK: Generated premium message:\n', premiumMessage);
-    console.log('STOCKFLIK: Generated free-tier teaser:\n', freeMessage);
 
     const allSubscribers = await getAllActiveSubscribers();
     const telegramRows = await getTelegramRecipients(allSubscribers.map((subscriber) => subscriber.id));
     const telegramBySubscriber = new Map(telegramRows.map((row) => [row.subscriber_id, row]));
 
     const freeCap = parseInt(config.free_summary_count, 10) || 10;
-    const now     = new Date();
     const eligibleSubscribers = allSubscribers.filter((subscriber) =>
       isTelegramSummaryEligible(subscriber, telegramBySubscriber.get(subscriber.id), now)
     );
@@ -196,17 +228,24 @@ async function runMorningSummary({ scheduleRetry = scheduleTelegramSummaryRetry 
         outgoingMessage = premiumMessage;
       } else if (subscriber.status === 'trial') {
         const daysLeft = daysUntil(subscriber.trial_ends_at);
-        outgoingMessage = premiumMessage + trialFooter(daysLeft);
+        outgoingMessage = premiumMessage ? premiumMessage + trialFooter(daysLeft) : null;
       } else if (subscriber.status === 'free') {
         const count = subscriber.summary_count ?? 0;
         if (count < freeCap) {
-          outgoingMessage = freeMessage + freeTierFooter(count, freeCap);
+          outgoingMessage = freeMessage ? freeMessage + freeTierFooter(count, freeCap) : null;
         } else {
           outgoingMessage = FREE_TIER_EXHAUSTED_MESSAGE;
           statusUpdate    = 'paused';
         }
       } else {
         skipped++;
+        continue;
+      }
+
+      if (!outgoingMessage || !outgoingMessage.trim()) {
+        // This subscriber was eligible, but no trustworthy report could be
+        // generated; count it as a failure and leave delivery/idempotency untouched.
+        failed++;
         continue;
       }
 
@@ -227,7 +266,8 @@ async function runMorningSummary({ scheduleRetry = scheduleTelegramSummaryRetry 
     console.log(
       `STOCKFLIK: Job complete. Sent: ${sent}, Failed: ${failed}, Skipped: ${skipped}`
     );
-    return { success: true, sent, failed, skipped, total: allSubscribers.length, eligible: eligibleSubscribers.length };
+    return { success: true, sent, failed, skipped, total: allSubscribers.length, eligible: eligibleSubscribers.length, channel: channelResult,
+      reportQuality: { premium: premiumReport.status, free: freeReport.status } };
   } catch (err) {
     console.error('STOCKFLIK: Unexpected error in runMorningSummary:', err.message);
     return { success: false, reason: err.message };

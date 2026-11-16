@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('node:module');
 
-function loadMorningJob(db, sendResults, sendCounter) {
+function loadMorningJob(db, sendResults, sendCounter, channelDelivery = {}, generatorOverrides = {}) {
   const jobPath = require.resolve('../jobs/sendSummary');
   delete require.cache[jobPath];
   const originalLoad = Module._load;
@@ -12,8 +12,8 @@ function loadMorningJob(db, sendResults, sendCounter) {
   const mocks = {
     '../services/marketData': { fetchMarketData: async () => ({ nifty: { value: 1 } }) },
     '../services/gemini': {
-      generateMarketSummary: async () => { generationCounter.count++; return 'premium briefing'; },
-      generateFreeMessage: async () => { generationCounter.count++; return 'free briefing'; },
+      generateMarketSummary: async (...args) => { generationCounter.count++; return generatorOverrides.premium ? generatorOverrides.premium(...args) : 'premium briefing'; },
+      generateFreeMessage: async (...args) => { generationCounter.count++; return generatorOverrides.free ? generatorOverrides.free(...args) : 'free briefing'; },
     },
     '../services/telegram': {
       createTelegramLeaseKeeper: () => ({ stop: async () => {}, isHealthy: () => true }),
@@ -24,6 +24,13 @@ function loadMorningJob(db, sendResults, sendCounter) {
       },
     },
     '../services/db': db,
+    './telegramChannelSummary': {
+      buildPublicTelegramBriefing: (marketData) => `public market report ${marketData?.nifty?.value || ''}`,
+      deliverTelegramChannelBriefing: async (message, key) => {
+        channelDelivery.calls?.push({ message, key });
+        return channelDelivery.result || { status: 'sent' };
+      },
+    },
   };
   Module._load = function(request, parent, isMain) {
     if (parent?.filename === jobPath && Object.prototype.hasOwnProperty.call(mocks, request)) return mocks[request];
@@ -104,6 +111,73 @@ test('complete first briefing is counted and not repeated by a later same-day ru
   assert.equal(db.subscriber.summary_count, 1);
   assert.equal(db.delivery.status, 'sent');
   assert.equal(db.completeCalls.length, 1);
+});
+
+test('channel failure does not block private delivery and private failure does not block channel attempt', async () => {
+  const oldChannel = process.env.TELEGRAM_CHANNEL_ID;
+  process.env.TELEGRAM_CHANNEL_ID = '-1001234567890';
+  try {
+  const db = createMockDeliveryDb();
+  const channelCalls = [];
+  const sends = senderResults();
+  const { run } = loadMorningJob(db, sends.results, sends, { calls: channelCalls, result: { status: 'failed' } });
+  const result = await run();
+  assert.equal(channelCalls.length, 1);
+  assert.equal(result.sent, 1);
+  assert.equal(sends.count, 1);
+
+  const secondDb = createMockDeliveryDb();
+  const secondChannelCalls = [];
+  const failedPrivate = senderResults({ success: false, outcome: 'definite_failure', error: 'mock_private_failure', messageIds: [] });
+  const second = loadMorningJob(secondDb, failedPrivate.results, failedPrivate, { calls: secondChannelCalls });
+  const secondResult = await second.run();
+  assert.equal(secondChannelCalls.length, 1);
+  assert.equal(secondResult.failed, 1);
+  } finally {
+    if (oldChannel === undefined) delete process.env.TELEGRAM_CHANNEL_ID;
+    else process.env.TELEGRAM_CHANNEL_ID = oldChannel;
+  }
+});
+
+test('private AI generation failure does not prevent independent channel report delivery', async () => {
+  const oldChannel = process.env.TELEGRAM_CHANNEL_ID;
+  process.env.TELEGRAM_CHANNEL_ID = '-1001234567890';
+  try {
+    const db = createMockDeliveryDb();
+    const calls = [];
+    const sends = senderResults();
+    const { run } = loadMorningJob(db, sends.results, sends, { calls }, {
+      premium: async () => { throw new Error('mock private AI failure'); },
+      free: async () => { throw new Error('mock free AI failure'); },
+    });
+    const result = await run();
+    assert.equal(calls.length, 1);
+    assert.equal(result.channel.status, 'sent');
+    assert.equal(sends.count, 0, 'no complete or degraded private content is available from this legacy mock');
+  } finally {
+    if (oldChannel === undefined) delete process.env.TELEGRAM_CHANNEL_ID;
+    else process.env.TELEGRAM_CHANNEL_ID = oldChannel;
+  }
+});
+
+test('private configuration failure occurs after the independent channel delivery attempt', async () => {
+  const oldChannel = process.env.TELEGRAM_CHANNEL_ID;
+  process.env.TELEGRAM_CHANNEL_ID = '-1001234567890';
+  try {
+  const db = createMockDeliveryDb();
+  db.getConfig = async () => { throw new Error('private config unavailable'); };
+  const channelCalls = [];
+  const sends = senderResults();
+  const { run } = loadMorningJob(db, sends.results, sends, { calls: channelCalls });
+  const result = await run();
+  assert.equal(channelCalls.length, 1);
+  assert.equal(result.success, false);
+  assert.equal(result.channel.status, 'sent');
+  assert.equal(sends.count, 0);
+  } finally {
+    if (oldChannel === undefined) delete process.env.TELEGRAM_CHANNEL_ID;
+    else process.env.TELEGRAM_CHANNEL_ID = oldChannel;
+  }
 });
 
 test('definite failure is not counted and a later claim can make one bounded retry', async () => {
