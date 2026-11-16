@@ -243,6 +243,7 @@ footer{
 <!-- ── Login screen ──────────────────────────────────────────────────────── -->
 <section id="login" class="login-wrap">
   <div class="login-box">
+    <div id="login-fields">
     <h1>Welcome back</h1>
     <div class="tagline">Sign in to manage your subscription</div>
 
@@ -254,11 +255,30 @@ footer{
       <label for="li-pass">Password</label>
       <input id="li-pass" class="text-input" type="password" placeholder="••••••••" autocomplete="current-password" />
     </div>
+    <div style="text-align:right;margin:-8px 0 14px;font-family:'DM Mono',monospace;font-size:12px;"><a href="#" id="forgot-password-link" style="color:var(--gold);">Forgot Password?</a></div>
     <button id="btn-login" class="btn" type="button">Sign in →</button>
     <div id="login-msg" class="msg"></div>
     <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:18px;">
       Don't have an account?
       <a href="/stockflik-public.html" style="color:var(--gold);">Sign up here</a>
+    </div>
+    </div>
+    <div id="password-recovery" class="hidden">
+      <h1>Reset your password</h1>
+      <div class="tagline">If an account exists, an OTP will be sent to its registered mobile number.</div>
+      <div id="recovery-phone-step">
+        <div class="field"><label for="recovery-phone">Registered Indian mobile number</label><input id="recovery-phone" class="text-input" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="9XXXXXXXXX" /></div>
+        <button id="recovery-request" class="btn" type="button">Send OTP</button>
+      </div>
+      <div id="recovery-otp-step" class="hidden">
+        <div class="field"><label for="recovery-otp">OTP</label><input id="recovery-otp" class="text-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" /></div>
+        <div class="field"><label for="recovery-new-password">New password</label><input id="recovery-new-password" class="text-input" type="password" autocomplete="new-password" maxlength="128" /></div>
+        <div class="field"><label for="recovery-confirm-password">Confirm new password</label><input id="recovery-confirm-password" class="text-input" type="password" autocomplete="new-password" maxlength="128" /></div>
+        <button id="recovery-verify" class="btn" type="button">Reset password</button>
+      </div>
+      <div id="recovery-success-step" class="hidden" role="status">If your OTP was valid and your new password met the requirements, recovery is processing. Please try signing in shortly.<button id="recovery-return" class="btn" type="button" style="margin-top:16px;">Return to sign in</button></div>
+      <div id="recovery-msg" class="msg" role="status" aria-live="polite"></div>
+      <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:18px;"><a href="#" id="recovery-back" style="color:var(--gold);">Back to sign in</a></div>
     </div>
   </div>
 </section>
@@ -276,6 +296,35 @@ footer{
     <div id="status-detail" class="status-detail">Loading…</div>
   </div>
 
+  <!-- Telegram delivery preferences -->
+  <div class="card">
+    <h2>Telegram market briefings</h2>
+    <div class="sub">Your daily Indian stock market intelligence briefing is scheduled for weekdays at 8:15 AM IST. Connect your private Telegram chat, then explicitly enable briefings. Pausing or disconnecting Telegram does not change your Stockflik subscription.</div>
+    <div id="telegram-status" class="status-detail" aria-live="polite">Loading Telegram preferences...</div>
+    <div class="danger-zone" style="margin-top:14px;">
+      <button id="telegram-connect" class="btn-ghost" type="button">Connect Telegram</button>
+      <button id="telegram-refresh" class="btn-ghost" type="button">Check connection status</button>
+      <button id="telegram-activate" class="btn-ghost" type="button">Enable daily briefings</button>
+      <button id="telegram-pause" class="btn-ghost" type="button">Pause briefings</button>
+      <button id="telegram-resume" class="btn-ghost" type="button">Resume briefings</button>
+      <button id="telegram-disconnect" class="btn-ghost btn-danger" type="button">Disconnect Telegram</button>
+    </div>
+    <a id="telegram-link" class="hidden" target="_blank" rel="noopener noreferrer">Open Telegram to connect</a>
+    <div id="telegram-msg" class="msg" aria-live="polite"></div>
+  </div>
+
+  <!-- WhatsApp compatibility preferences -->
+  <div class="card">
+    <h2>Optional WhatsApp notifications</h2>
+    <div class="sub">This legacy preference controls optional WhatsApp messages and is separate from Telegram briefing delivery. Essential payment and account security notifications are handled separately and may still be sent.</div>
+    <div id="whatsapp-consent-status" class="status-detail" aria-live="polite">Loading preferences...</div>
+    <div class="danger-zone" style="margin-top:14px;">
+      <button id="btn-whatsapp-opt-in" class="btn-ghost" type="button">Enable optional WhatsApp messages</button>
+      <button id="btn-whatsapp-opt-out" class="btn-ghost btn-danger" type="button">Disable optional WhatsApp messages</button>
+    </div>
+    <div id="whatsapp-consent-msg" class="msg" aria-live="polite"></div>
+  </div>
+
   <!-- Upgrade card (free/trial only) -->
   <div id="upgrade-card" class="card upgrade-card hidden">
     <h2>Unlock full intelligence</h2>
@@ -290,12 +339,10 @@ footer{
     <div id="upgrade-msg" class="msg"></div>
   </div>
 
-  <!-- Recent briefs -->
+  <!-- Telegram briefing history -->
   <div class="card">
-    <h2>Recent briefs</h2>
-    <div id="briefs-list">
-      <div class="empty">Loading…</div>
-    </div>
+    <h2>Your Telegram briefings</h2>
+    <div class="empty">Delivered briefing text is available in your Telegram chat. This portal does not store or display Telegram message text.</div>
   </div>
 
   <!-- Subscription management -->
@@ -339,7 +386,7 @@ footer{
   </div>
 </main>
 
-<footer>Stockflik · stockflik.com · Need help? Reply HELP on WhatsApp</footer>
+<footer>Stockflik · stockflik.com · Need help? Email hello@stockflik.com</footer>
 
 <script>
 (() => {
@@ -466,6 +513,78 @@ footer{
     showDashboard(data.subscriber);
   }
 
+  const recoveryPhone = $('#recovery-phone');
+  const recoveryOtp = $('#recovery-otp');
+  const recoveryPassword = $('#recovery-new-password');
+  const recoveryConfirmation = $('#recovery-confirm-password');
+  const recoveryMsg = $('#recovery-msg');
+  const recoveryRequestBtn = $('#recovery-request');
+  const recoveryVerifyBtn = $('#recovery-verify');
+
+  function openPasswordRecovery() {
+    $('#login-fields').classList.add('hidden');
+    $('#password-recovery').classList.remove('hidden');
+    $('#recovery-phone-step').classList.remove('hidden');
+    $('#recovery-otp-step').classList.add('hidden');
+    $('#recovery-success-step').classList.add('hidden');
+    setMsg(recoveryMsg, '');
+    recoveryPhone.focus();
+  }
+
+  function closePasswordRecovery() {
+    $('#login-fields').classList.remove('hidden');
+    $('#password-recovery').classList.add('hidden');
+    $('#recovery-phone-step').classList.remove('hidden');
+    $('#recovery-otp-step').classList.add('hidden');
+    $('#recovery-success-step').classList.add('hidden');
+    [recoveryPhone, recoveryOtp, recoveryPassword, recoveryConfirmation].forEach((input) => { input.value = ''; });
+    setMsg(recoveryMsg, '');
+  }
+
+  async function requestPasswordResetOtp() {
+    const phone = recoveryPhone.value.trim().replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(phone)) { setMsg(recoveryMsg, 'Enter a valid 10-digit Indian mobile number.', 'err'); return; }
+    recoveryRequestBtn.disabled = true;
+    setMsg(recoveryMsg, 'Requesting code…');
+    const { ok, status } = await api('/api/auth/password-reset/request-otp', {
+      method: 'POST', skipAuth: true, body: { phone: '+91' + phone },
+    });
+    recoveryRequestBtn.disabled = false;
+    if (status === 429) { setMsg(recoveryMsg, 'Too many attempts. Please wait before requesting another code.', 'err'); return; }
+    if (!ok) { setMsg(recoveryMsg, 'We could not process the request. Please try again.', 'err'); return; }
+    $('#recovery-phone-step').classList.add('hidden');
+    $('#recovery-otp-step').classList.remove('hidden');
+    setMsg(recoveryMsg, 'If an account exists for this number, an OTP will be sent.', 'ok');
+    recoveryOtp.focus();
+  }
+
+  async function verifyPasswordResetOtp() {
+    const phone = recoveryPhone.value.trim().replace(/\D/g, '');
+    const otp = recoveryOtp.value.trim();
+    const newPassword = recoveryPassword.value;
+    if (newPassword !== recoveryConfirmation.value) { setMsg(recoveryMsg, 'Passwords do not match.', 'err'); return; }
+    if (newPassword.length < 8 || newPassword.length > 128 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) { setMsg(recoveryMsg, 'Use 8–128 characters with at least one letter and one number.', 'err'); return; }
+    if (!/^[6-9]\d{9}$/.test(phone) || !/^[0-9]{4,8}$/.test(otp)) { setMsg(recoveryMsg, 'Enter the OTP sent to your mobile number.', 'err'); return; }
+    recoveryVerifyBtn.disabled = true;
+    setMsg(recoveryMsg, 'Submitting…');
+    const { ok, status } = await api('/api/auth/password-reset/verify-otp', {
+      method: 'POST', skipAuth: true, body: { phone: '+91' + phone, otp, new_password: newPassword },
+    });
+    recoveryVerifyBtn.disabled = false;
+    if (status === 429) { setMsg(recoveryMsg, 'Too many attempts. Please wait before trying again.', 'err'); return; }
+    if (!ok) { setMsg(recoveryMsg, 'We could not process the verification. Please try again.', 'err'); return; }
+    recoveryOtp.value = ''; recoveryPassword.value = ''; recoveryConfirmation.value = '';
+    $('#recovery-otp-step').classList.add('hidden');
+    $('#recovery-success-step').classList.remove('hidden');
+    setMsg(recoveryMsg, '');
+  }
+
+  $('#forgot-password-link').addEventListener('click', (event) => { event.preventDefault(); openPasswordRecovery(); });
+  $('#recovery-back').addEventListener('click', (event) => { event.preventDefault(); closePasswordRecovery(); });
+  $('#recovery-return').addEventListener('click', closePasswordRecovery);
+  recoveryRequestBtn.addEventListener('click', requestPasswordResetOtp);
+  recoveryVerifyBtn.addEventListener('click', verifyPasswordResetOtp);
+
   btnLogin.addEventListener('click', doLogin);
   identInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
   passInput.addEventListener('keydown',  (e) => { if (e.key === 'Enter') doLogin(); });
@@ -482,7 +601,6 @@ footer{
   const upgradeCard    = $('#upgrade-card');
   const btnUpgrade     = $('#btn-upgrade');
   const upgradeMsg     = $('#upgrade-msg');
-  const briefsList     = $('#briefs-list');
   const paymentsWrap   = $('#payments-wrap');
   const btnPause       = $('#btn-pause');
   const btnCancel      = $('#btn-cancel');
@@ -492,6 +610,17 @@ footer{
   const profilePhone   = $('#profile-phone');
   const btnSaveProfile = $('#btn-profile-save');
   const profileMsg     = $('#profile-msg');
+  const whatsappConsentStatus = $('#whatsapp-consent-status');
+  const whatsappConsentMsg = $('#whatsapp-consent-msg');
+  const btnWhatsAppOptIn = $('#btn-whatsapp-opt-in');
+  const btnWhatsAppOptOut = $('#btn-whatsapp-opt-out');
+  const telegramStatus = $('#telegram-status');
+  const telegramMsg = $('#telegram-msg');
+  const telegramLink = $('#telegram-link');
+  const telegramButtons = {
+    connect: $('#telegram-connect'), activate: $('#telegram-activate'),
+    pause: $('#telegram-pause'), resume: $('#telegram-resume'), disconnect: $('#telegram-disconnect'),
+  };
 
   let currentSubscriber = null;
 
@@ -533,35 +662,6 @@ footer{
     }
   }
 
-  function renderBriefs(list) {
-    if (!Array.isArray(list) || list.length === 0) {
-      briefsList.innerHTML = '<div class="empty">No briefs yet. Your first one arrives tomorrow at 8:15 AM IST.</div>';
-      return;
-    }
-    briefsList.innerHTML = list.map((m, idx) => {
-      const head = `<div class="brief-head" data-idx="${idx}">
-        <span>${formatDateTime(m.sent_at)}</span>
-        <span>${m.status === 'sent' ? '✓ Delivered' : '✗ Failed'}</span>
-      </div>`;
-      const text = escapeHtml(m.message || '');
-      return `<div class="brief-item">
-        ${head}
-        <div class="brief-preview" data-idx="${idx}">${text}</div>
-        <span class="brief-toggle" data-idx="${idx}">View full</span>
-      </div>`;
-    }).join('');
-
-    briefsList.querySelectorAll('.brief-toggle').forEach((el) => {
-      el.addEventListener('click', () => {
-        const idx = el.getAttribute('data-idx');
-        const pv  = briefsList.querySelector(`.brief-preview[data-idx="${idx}"]`);
-        if (!pv) return;
-        const open = pv.classList.toggle('open');
-        el.textContent = open ? 'Hide' : 'View full';
-      });
-    });
-  }
-
   function renderPayments(payments) {
     if (!Array.isArray(payments) || payments.length === 0) {
       paymentsWrap.innerHTML = '<div class="empty">No payments yet.</div>';
@@ -588,12 +688,6 @@ footer{
     </table>`;
   }
 
-  async function loadRecentBriefs() {
-    const { ok, data } = await api('/api/auth/recent-briefs');
-    if (ok && data.success) renderBriefs(data.messages || []);
-    else briefsList.innerHTML = '<div class="empty">Could not load briefs.</div>';
-  }
-
   async function loadPayments() {
     const { ok, data } = await api('/api/auth/payments');
     if (ok && data.success) renderPayments(data.payments || []);
@@ -613,9 +707,94 @@ footer{
     profileName.value  = subscriber.name  || '';
     profileEmail.value = subscriber.email || '';
 
-    loadRecentBriefs();
     loadPayments();
+    loadWhatsAppConsent();
+    loadTelegramPreferences();
   }
+
+  async function loadWhatsAppConsent() {
+    const { ok, data } = await api('/api/subscribe/whatsapp/consent');
+    if (!ok || !data.success) {
+      whatsappConsentStatus.textContent = 'Could not load WhatsApp preferences. Please refresh to try again.';
+      return;
+    }
+    const enabled = data.consent_status === 'opted_in';
+    whatsappConsentStatus.textContent = enabled
+      ? 'WhatsApp messages are enabled.'
+      : data.consent_status === 'opted_out'
+        ? 'WhatsApp messages are disabled.'
+        : 'You have not opted in to WhatsApp messages.';
+    btnWhatsAppOptIn.disabled = enabled;
+    btnWhatsAppOptOut.disabled = !enabled;
+  }
+
+  async function updateWhatsAppConsent(action) {
+    btnWhatsAppOptIn.disabled = true;
+    btnWhatsAppOptOut.disabled = true;
+    setMsg(whatsappConsentMsg, 'Saving...');
+    const { ok, data } = await api(`/api/subscribe/whatsapp/${action}`, { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(whatsappConsentMsg, data.error || 'Could not update WhatsApp preferences.', 'err');
+      await loadWhatsAppConsent();
+      return;
+    }
+    setMsg(whatsappConsentMsg, data.message, 'ok');
+    await loadWhatsAppConsent();
+  }
+
+  btnWhatsAppOptIn.addEventListener('click', () => updateWhatsAppConsent('opt-in'));
+  btnWhatsAppOptOut.addEventListener('click', () => updateWhatsAppConsent('opt-out'));
+
+  async function loadTelegramPreferences() {
+    telegramStatus.textContent = 'Loading Telegram preferences...';
+    const { ok, data } = await api('/api/telegram/preferences');
+    if (!ok || !data.success) {
+      telegramStatus.textContent = 'Could not load Telegram preferences. Please refresh to try again.';
+      return;
+    }
+    telegramStatus.textContent = !data.connected ? 'Telegram is not connected. Use Connect Telegram, open the secure link in Telegram and press Start. Briefings will stay off until you enable them here.' : data.briefing_enabled
+      ? 'Telegram is connected and daily briefings are enabled.'
+      : data.paused_at ? 'Telegram is connected; daily briefings are paused.'
+        : 'Telegram is connected; daily briefings are off until you enable them.';
+    telegramButtons.connect.classList.toggle('hidden', data.connected);
+    telegramButtons.activate.classList.toggle('hidden', !data.connected || data.briefing_enabled || Boolean(data.paused_at));
+    telegramButtons.pause.classList.toggle('hidden', !data.connected || !data.briefing_enabled);
+    telegramButtons.resume.classList.toggle('hidden', !data.connected || data.briefing_enabled || !data.paused_at);
+    telegramButtons.disconnect.classList.toggle('hidden', !data.connected);
+    $('#telegram-refresh').classList.toggle('hidden', data.connected);
+  }
+
+  telegramButtons.connect.addEventListener('click', async () => {
+    telegramLink.classList.add('hidden');
+    setMsg(telegramMsg, 'Creating a secure connection link...');
+    const { ok, data } = await api('/api/telegram/link', { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(telegramMsg, data.error || 'Could not create a Telegram link.', 'err');
+      return;
+    }
+    telegramLink.href = data.deep_link;
+    telegramLink.classList.remove('hidden');
+    setMsg(telegramMsg, '1. Open the link in Telegram. 2. Press Start. 3. Return here and explicitly enable daily briefings.');
+  });
+
+  $('#telegram-refresh').addEventListener('click', loadTelegramPreferences);
+
+  async function updateTelegramPreference(action) {
+    setMsg(telegramMsg, 'Updating Telegram preferences...');
+    const { ok, data } = await api(`/api/telegram/preferences/${action}`, { method: 'POST' });
+    if (!ok || !data.success) {
+      setMsg(telegramMsg, data.error || 'Could not update Telegram preferences.', 'err');
+      return;
+    }
+    if (action === 'disconnect') telegramLink.classList.add('hidden');
+    setMsg(telegramMsg, action === 'disconnect' ? 'Telegram disconnected. Briefings are off.' : `Telegram briefings ${action === 'pause' ? 'paused' : 'enabled'}.`, 'ok');
+    await loadTelegramPreferences();
+  }
+
+  telegramButtons.activate.addEventListener('click', () => updateTelegramPreference('activate'));
+  telegramButtons.pause.addEventListener('click', () => updateTelegramPreference('pause'));
+  telegramButtons.resume.addEventListener('click', () => updateTelegramPreference('resume'));
+  telegramButtons.disconnect.addEventListener('click', () => { if (window.confirm('Disconnect Telegram? Daily briefings will stop until you connect again and enable them.')) updateTelegramPreference('disconnect'); });
 
   function showLogin() {
     dashboard.classList.add('hidden');
@@ -648,7 +827,7 @@ footer{
     const email = currentSubscriber.email || '';
 
     const { ok, data } = await api('/api/payment/create-subscription', {
-      method: 'POST', body: { phone, name, email }, skipAuth: true,
+      method: 'POST', body: {},
     });
 
     if (!ok || !data.success) {
@@ -675,12 +854,10 @@ footer{
         setMsg(upgradeMsg, 'Verifying payment…');
         const verify = await api('/api/payment/verify-subscription', {
           method: 'POST',
-          skipAuth: true,
           body: {
             razorpay_payment_id:      response.razorpay_payment_id,
             razorpay_subscription_id: response.razorpay_subscription_id,
             razorpay_signature:       response.razorpay_signature,
-            phone, name, email,
           },
         });
         btnUpgrade.disabled = false;
@@ -767,6 +944,7 @@ footer{
     profileName.value  = data.subscriber.name  || '';
     profileEmail.value = data.subscriber.email || '';
     loadPayments();
+    loadTelegramPreferences();
   }
 
   // ─────────────────────────────────────────────────────────────────────────

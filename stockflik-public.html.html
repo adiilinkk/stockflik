@@ -3,20 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Stockflik — Pre-Market Intelligence on WhatsApp</title>
-<meta name="description" content="AI-powered pre-market stock summary delivered to your WhatsApp at 8:15 AM IST daily. Nifty 50 levels, FII/DII flows, global cues — before NSE opens.">
+<title>Stockflik — Indian Market Intelligence on Telegram</title>
+<meta name="description" content="Your daily Indian stock market intelligence briefing, delivered directly to your Telegram at 8:15 AM IST on weekdays. Create an account, connect Telegram and explicitly enable briefings.">
 <!-- Open Graph -->
-<meta property="og:title" content="Stockflik — Pre-Market Intelligence on WhatsApp">
-<meta property="og:description" content="Get AI-powered pre-market stock summary on WhatsApp at 8:15 AM IST. Nifty levels, FII/DII flows, global cues. ₹100/month. No app needed.">
+<meta property="og:title" content="Stockflik — Indian Market Intelligence on Telegram">
+<meta property="og:description" content="Weekday Indian market intelligence briefing on Telegram at 8:15 AM IST. Connect your Telegram account and explicitly enable briefings.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://stockflik.in">
-<meta property="og:image" content="https://stockflik.in/og-image.png">
+<meta property="og:url" content="https://stockflik.com">
+<meta property="og:image" content="https://stockflik.com/logo_f.png">
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stockflik — Pre-Market Intelligence on WhatsApp">
-<meta name="twitter:description" content="AI-powered pre-market brief on WhatsApp at 8:15 AM IST. ₹100/month. 10 free summaries.">
+<meta name="twitter:title" content="Stockflik — Indian Market Intelligence on Telegram">
+<meta name="twitter:description" content="Your daily Indian stock market intelligence briefing on Telegram at 8:15 AM IST on weekdays.">
+<meta name="twitter:image" content="https://stockflik.com/logo_f.png">
 <!-- Favicon -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23E8A830'/><text y='.9em' font-size='70' x='15'>⬡</text></svg>">
+<link rel="icon" type="image/png" href="logo_f.png">
+<!-- Razorpay Checkout SDK (required for the trial / paid signup flow) -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <!-- Google Analytics 4 — add your measurement ID when ready:
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XXXXXXXXXX');</script>
@@ -75,10 +78,10 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .t-up{color:var(--green);}
 .t-dn{color:var(--red);}
 
-/* NAV — fixed directly below ticker, always */
+/* NAV */
 nav{
   position:fixed;
-  top:38px;left:0;right:0;
+  top:0;left:0;right:0;
   z-index:1001;
   height:64px;
   background:rgba(7,9,15,0);
@@ -92,18 +95,18 @@ nav.scrolled{
   border-bottom:1px solid var(--b);
 }
 
-/* Body offset = ticker(38) + nav(64) = 102px */
+/* Leave space for the fixed navigation. */
 body{
   font-family:'Fraunces',serif;
   background:var(--bg);
   color:var(--text);
   overflow-x:hidden;
   cursor:none;
-  padding-top:102px;
+  padding-top:64px;
 }
 .nav-inner{max-width:1200px;margin:0 auto;padding:0 40px;height:64px;display:flex;align-items:center;justify-content:space-between;}
 .logo{display:flex;align-items:center;gap:12px;cursor:pointer;}
-.logo-mark{width:36px;height:36px;background:var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 4px 16px rgba(var(--gr),.4);}
+.logo-mark{height:45px;width:auto;background:transparent;flex-shrink:0;display:block;}
 .logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.5px;}
 .nav-links{display:flex;align-items:center;gap:0;}
 .nav-link{padding:9px 16px;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);border-radius:8px;transition:all .2s;cursor:pointer;letter-spacing:0.3px;white-space:nowrap;}
@@ -120,7 +123,9 @@ body{
 .hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,black 30%,transparent 80%);}
 .hero-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(var(--gr),.08);border:1px solid rgba(var(--gr),.25);border-radius:100px;padding:7px 16px 7px 10px;font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);margin-bottom:32px;position:relative;z-index:1;opacity:0;animation:up .7s ease .1s forwards;}
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:lp 2s infinite;}
+.bdot{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block;animation:lp 2s infinite;}
 @keyframes lp{0%,100%{box-shadow:0 0 0 0 rgba(var(--gr),.5)}70%{box-shadow:0 0 0 8px rgba(var(--gr),0)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.5);opacity:1}70%{box-shadow:0 0 0 8px rgba(34,197,94,0);opacity:.85}}
 .hero-h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(44px,6.5vw,84px);line-height:.96;letter-spacing:-3px;max-width:920px;position:relative;z-index:1;opacity:0;animation:up .7s ease .2s forwards;}
 .hero-h1 em{font-style:italic;font-family:'Fraunces',serif;color:var(--gold);font-weight:700;}
 .hero-sub{font-family:'DM Mono',monospace;font-size:14px;color:var(--t2);line-height:1.8;max-width:520px;margin:28px auto 0;position:relative;z-index:1;opacity:0;animation:up .7s ease .3s forwards;}
@@ -154,7 +159,7 @@ body{
 .ph-frame{width:290px;background:linear-gradient(145deg,#1a1f2e,#111520);border-radius:36px;border:1.5px solid rgba(255,255,255,.1);padding:28px 18px 24px;box-shadow:0 50px 100px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);}
 .ph-notch{width:70px;height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:0 auto 20px;}
 .wa-hdr{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:14px;}
-.wa-av{width:36px;height:36px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:#000;flex-shrink:0;}
+.wa-av{height:36px;width:auto;background:transparent;flex-shrink:0;display:block;}
 .wa-nm{font-family:'Syne',sans-serif;font-weight:700;font-size:12px;}
 .wa-st{font-size:10px;color:var(--green);}
 .wa-bub{background:linear-gradient(135deg,#1f2a35,#192330);border-radius:3px 12px 12px 12px;padding:13px 14px;font-family:'DM Mono',monospace;font-size:11px;line-height:1.75;color:#dde1e7;}
@@ -344,9 +349,12 @@ footer{padding:80px 40px 40px;max-width:1200px;margin:0 auto;}
 .foot-disclaimer{max-width:1200px;margin:0 auto;padding:20px 40px 40px;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);line-height:1.7;background:rgba(248,113,113,0.03);border-top:1px solid rgba(248,113,113,0.15);}
 
 /* MODAL */
-.mo{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);z-index:10000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);z-index:10000;display:flex;align-items:flex-start;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;overflow-y:auto;padding:24px 16px;}
 .mo.open{opacity:1;pointer-events:all;}
-.mb{background:var(--bg2);border:1px solid var(--b2);border-radius:24px;padding:36px;width:460px;max-width:92vw;box-shadow:0 60px 100px rgba(0,0,0,.6);transform:scale(.95) translateY(16px);transition:transform .3s;position:relative;}
+.mb{background:var(--bg2);border:1px solid var(--b2);border-radius:24px;padding:32px;width:460px;max-width:92vw;box-shadow:0 60px 100px rgba(0,0,0,.6);transform:scale(.95) translateY(16px);transition:transform .3s;position:relative;margin:auto 0;max-height:calc(100vh - 48px);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.mb::-webkit-scrollbar{width:6px;}
+.mb::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px;}
+@media(max-width:480px){.mb{padding:24px 20px;border-radius:18px;}.mo{padding:12px 10px;}}
 .mo.open .mb{transform:scale(1) translateY(0);}
 .mc{position:absolute;top:16px;right:16px;width:32px;height:32px;background:var(--sur2);border:1px solid var(--b);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2);font-size:16px;transition:all .2s;}
 .mc:hover{color:var(--text);}
@@ -460,15 +468,15 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
   "@type": "SoftwareApplication",
   "name": "Stockflik",
   "applicationCategory": "FinanceApplication",
-  "description": "AI-powered pre-market stock summary delivered to WhatsApp at 8:15 AM IST daily for Indian investors.",
+  "description": "Indian stock market intelligence briefing delivered to Telegram at 8:15 AM IST on weekdays.",
   "offers": {
     "@type": "Offer",
     "price": "1200",
     "priceCurrency": "INR",
     "priceValidUntil": "2027-12-31"
   },
-  "operatingSystem": "WhatsApp",
-  "url": "https://stockflik.in",
+  "operatingSystem": "Telegram",
+  "url": "https://stockflik.com",
   "creator": {
     "@type": "Organization",
     "name": "PI Innovate"
@@ -487,39 +495,43 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <div class="mob-nav" id="mobNav">
   <div class="mob-nav-close" onclick="closeMob()">✕</div>
   <div class="logo" style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--b);" onclick="closeMob()">
-    <div class="logo-mark">⬡</div>
+    <img class="logo-mark" src="logo_f.png" alt="Stockflik">
     <span class="logo-name" style="font-size:16px;">Stockflik</span>
   </div>
   <div class="mob-link" onclick="goTo('#how');closeMob()">How it works</div>
   <div class="mob-link" onclick="goTo('#features');closeMob()">Features</div>
   <div class="mob-link" onclick="goTo('#demo');closeMob()">Sample</div>
-  <div class="mob-link" onclick="goTo('#compare');closeMob()">Compare</div>
+
   <div class="mob-link" onclick="goTo('#pricing');closeMob()">Pricing</div>
-  <div class="mob-link" onclick="goTo('#roadmap');closeMob()">Roadmap</div>
+
   <div class="mob-link" onclick="goTo('#faq');closeMob()">FAQ</div>
-  <div style="margin-top:16px;"><button class="btn-primary" style="width:100%;justify-content:center;" onclick="openMo()">Get Started →</button></div>
+  <div class="mob-link" id="mobSignIn" onclick="closeMob();openLogin()">Sign in</div>
+  <div class="mob-link" id="mobAccount" style="display:none;" onclick="closeMob();goAccount()">My Account</div>
+  <div style="margin-top:16px;"><button class="btn-primary" style="width:100%;justify-content:center;" onclick="closeMob();startFreeTrial()">Create account →</button></div>
 </div>
 
 <!-- Ticker -->
-<div class="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+
 
 <!-- Nav -->
 <nav id="mainNav">
   <div class="nav-inner">
     <div class="logo" onclick="window.scrollTo({top:0,behavior:'smooth'})">
-      <div class="logo-mark">⬡</div>
+      <img class="logo-mark" src="logo_f.png" alt="Stockflik">
       <span class="logo-name">Stockflik</span>
     </div>
     <div class="nav-links">
       <span class="nav-link" onclick="goTo('#how')">How it works</span>
       <span class="nav-link" onclick="goTo('#features')">Features</span>
       <span class="nav-link" onclick="goTo('#demo')">Sample</span>
-      <span class="nav-link" onclick="goTo('#compare')">Compare</span>
+
       <span class="nav-link" onclick="goTo('#pricing')">Pricing</span>
-      <span class="nav-link" onclick="goTo('#roadmap')">Roadmap</span>
+
       <span class="nav-link" onclick="goTo('#faq')">FAQ</span>
       <div class="nav-divider"></div>
-      <button class="btn-nav" onclick="openMo()" aria-label="Start free trial">Start Free Trial →</button>
+      <span class="nav-link" id="navLoggedOut" onclick="openLogin()">Sign in</span>
+      <span class="nav-link" id="navAccount" style="display:none;" onclick="goAccount()"><span id="navName">Account</span></span>
+      <button class="btn-nav" onclick="startFreeTrial()" aria-label="Create account">Create account →</button>
     </div>
     <div class="hamburger" onclick="openMob()"><span></span><span></span><span></span></div>
   </div>
@@ -529,29 +541,22 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <section class="hero">
   <div class="hero-bg"></div>
   <div class="hero-grid"></div>
-  <div class="hero-badge"><span class="live-dot"></span>Now in early access — be among the first 100</div>
-  <h1 class="hero-h1">Stop guessing.<br>Start every day<br>with <em>clarity.</em></h1>
-  <p class="hero-sub">AI-powered pre-market stock intelligence on WhatsApp at 8:15 AM IST — before NSE opens. For Indian investors. Read in 2 minutes. Trade with conviction.</p>
-  <div class="hero-stats">
-    <div class="hs"><div class="hs-val" style="color:var(--gold)">Early</div><div class="hs-lbl">Access Open</div></div>
-    <div class="hs"><div class="hs-val">96.2%</div><div class="hs-lbl">Delivery Rate</div></div>
-    <div class="hs"><div class="hs-val">₹100</div><div class="hs-lbl">Per Month</div></div>
-    <div class="hs"><div class="hs-val">2 min</div><div class="hs-lbl">Read Time</div></div>
+  <div class="hero-badge">
+    <span class="bdot"></span>
+    Telegram-first market briefing
   </div>
+  <h1 class="hero-h1">Stop guessing.<br>Start every day<br>with <em>clarity.</em></h1>
+  <p class="hero-sub">Your daily Indian stock market intelligence briefing, delivered directly to your Telegram at 8:15 AM IST on weekdays. Create an account, verify your phone, connect Telegram and explicitly enable delivery.</p>
   <div class="hero-actions">
-    <button class="btn-primary" onclick="openMo()" aria-label="Get free pre-market brief">Get My Free Brief →</button>
+    <button class="btn-primary" onclick="startFreeTrial()" aria-label="Create account">Create account →</button>
     <button class="btn-ghost" onclick="goTo('#demo')">See a sample ↓</button>
   </div>
   <div class="trust-row">
-    <div class="trust-item"><span class="t-ico">✓</span>10 free summaries</div>
+    <div class="trust-item"><span class="t-ico">✓</span>Free account available</div>
     <span class="trust-sep"></span>
-    <div class="trust-item"><span class="t-ico">✓</span>No credit card</div>
+    <div class="trust-item"><span class="t-ico">📱</span>Telegram delivery · 8:15 AM IST weekdays</div>
     <span class="trust-sep"></span>
-    <div class="trust-item"><span class="t-ico">✓</span>Cancel anytime</div>
-    <span class="trust-sep"></span>
-    <div class="trust-item"><span class="t-ico">🔒</span>End-to-end encrypted</div>
-    <span class="trust-sep"></span>
-    <div class="trust-item"><span class="t-ico">⚠</span>Not SEBI-registered · Educational only</div>
+    <div class="trust-item"><span class="t-ico">⚠️</span>Not SEBI registered · Educational only</div>
   </div>
 </section>
 
@@ -559,18 +564,16 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <div class="phone-sec">
   <div class="phone-wrap">
     <div class="ph-glow"></div>
-    <div class="side-card left"><div class="sc-lbl">NIFTY 50</div><div class="sc-val" style="color:var(--green)">22,345.65</div><div style="color:var(--green);font-size:10px;margin-top:2px;">▲ +0.42%</div></div>
-    <div class="side-card right"><div class="sc-lbl">FII NET TODAY</div><div class="sc-val" style="color:var(--green)">+₹1,240Cr</div><div style="color:var(--t3);font-size:10px;margin-top:2px;">buying</div></div>
     <div class="ph-float">
       <div class="ph-frame">
         <div class="ph-notch"></div>
-        <div class="wa-hdr"><div class="wa-av">⬡</div><div><div class="wa-nm">Stockflik</div><div class="wa-st">● Online</div></div></div>
+        <div class="wa-hdr"><img class="wa-av" src="logo_f.png" alt="Stockflik"><div><div class="wa-nm">Stockflik</div><div class="wa-st">● Online</div></div></div>
         <div class="wa-bub">
           <span class="wa-title">⬡ Stockflik Pre-Market Summary</span>
-          <div class="wa-sec"><span class="wa-lbl">🌐 Global</span><br>S&P Fut <span class="wa-g">+0.4%</span> · Nasdaq <span class="wa-g">+0.6%</span><br>SGX Nifty <span class="wa-g">+45 pts</span> gap-up</div>
-          <div class="wa-sec"><span class="wa-lbl">📊 Nifty 50</span><br>Support 22,150 · Resist 22,480<br>Bias: <span class="wa-g">Mildly Bullish</span></div>
-          <div class="wa-sec"><span class="wa-lbl">🏭 Watch</span> IT · Banking · FMCG</div>
-          <div class="wa-sec"><span class="wa-lbl">💰 FII/DII</span> FII <span class="wa-g">+₹1,240Cr</span> · DII <span class="wa-g">+₹892Cr</span></div>
+          <div class="wa-sec"><span class="wa-lbl">Global cues</span><br>Overnight market context from available data</div>
+          <div class="wa-sec"><span class="wa-lbl">Nifty outlook</span><br>Market context and key levels where available</div>
+          <div class="wa-sec"><span class="wa-lbl">Watch</span><br>Selected sectors and stocks based on available market information</div>
+          <div class="wa-sec"><span class="wa-lbl">Flows and events</span><br>FII/DII data and relevant events where available</div>
           <div class="wa-ts">08:15 AM ✓✓</div>
         </div>
       </div>
@@ -581,13 +584,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <!-- PROOF BAR -->
 <div class="proof-bar reveal">
   <div class="proof-inner">
-    <div class="proof-item"><div class="proof-val">Live</div><div class="proof-lbl">Bot Running</div></div>
-    <div class="proof-sep"></div>
-    <div class="proof-item"><div class="proof-val">96.2%</div><div class="proof-lbl">Delivery Success Rate</div></div>
-    <div class="proof-sep"></div>
-    <div class="proof-item"><div class="proof-val">2 min</div><div class="proof-lbl">Daily Read Time</div></div>
-    <div class="proof-sep"></div>
-    <div class="proof-item"><div class="proof-val">8:15 AM</div><div class="proof-lbl">Every Market Day</div></div>
+    <div class="proof-item"><div class="proof-val">8:15 AM</div><div class="proof-lbl">Weekdays</div></div>
     <div class="proof-sep"></div>
     <div class="proof-item"><div class="proof-val">₹0</div><div class="proof-lbl">To Get Started</div></div>
   </div>
@@ -598,14 +595,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
   <div class="reveal">
     <div class="sec-eye">How it works</div>
     <div class="sec-title">Stupid simple.<br>Incredibly <em>powerful.</em></div>
-    <div class="sec-sub">We compressed your entire morning market analysis into one WhatsApp message.</div>
+    <div class="sec-sub">Create an account, verify your phone, connect Telegram, then explicitly enable weekday briefings.</div>
   </div>
   <div class="how-grid reveal">
     <div class="steps">
-      <div class="step active" onclick="setStep(this,0)"><div class="step-num">01</div><div><div class="step-title">Subscribe with your number</div><div class="step-desc">Just your WhatsApp number. No email, no password, no app download required.</div></div></div>
-      <div class="step" onclick="setStep(this,1)"><div class="step-num">02</div><div><div class="step-title">AI scans 50+ sources overnight</div><div class="step-desc">Claude AI processes US futures, European markets, Asia, FII/DII flows, economic events while you sleep.</div></div></div>
-      <div class="step" onclick="setStep(this,2)"><div class="step-num">03</div><div><div class="step-title">Brief arrives at 8:15 AM IST</div><div class="step-desc">Your Stockflik brief is waiting before NSE opens. Compressed intelligence. Pure signal.</div></div></div>
-      <div class="step" onclick="setStep(this,3)"><div class="step-num">04</div><div><div class="step-title">Trade with conviction</div><div class="step-desc">Walk into market open with clear conviction. Know what happened overnight, what to watch, and exactly where the key levels are.</div></div></div>
+      <div class="step active" onclick="setStep(this,0)"><div class="step-num">01</div><div><div class="step-title">Create an account</div><div class="step-desc">Enter your phone, email, name and password, then verify the OTP sent to your phone.</div></div></div>
+      <div class="step" onclick="setStep(this,1)"><div class="step-num">02</div><div><div class="step-title">Connect your Telegram</div><div class="step-desc">Sign in to your account portal, create a secure connection link and press Start in the Stockflik Telegram bot.</div></div></div>
+      <div class="step" onclick="setStep(this,2)"><div class="step-num">03</div><div><div class="step-title">Choose to enable briefings</div><div class="step-desc">Telegram connection does not enable messages. Explicitly select Enable daily briefings in your portal.</div></div></div>
+      <div class="step" onclick="setStep(this,3)"><div class="step-num">04</div><div><div class="step-title">Receive weekday briefings</div><div class="step-desc">Briefings are scheduled for 8:15 AM IST on weekdays. You can pause or disconnect at any time.</div></div></div>
     </div>
     <div class="how-vis"><div class="vis-in" id="howVisual"></div></div>
   </div>
@@ -618,12 +615,12 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
     <div class="sec-title">Built for <em>Indian</em><br>retail investors</div>
   </div>
   <div class="feat-grid reveal">
-    <div class="feat"><span class="feat-icon">⏰</span><div class="feat-title">8:15 AM. Every day.</div><div class="feat-desc">Delivered before NSE opens. Never miss a pre-market move again.</div><span class="feat-tag">SCHEDULED</span></div>
-    <div class="feat"><span class="feat-icon">🤖</span><div class="feat-title">Claude AI Engine</div><div class="feat-desc">Powered by Anthropic's Claude — same AI trusted by Fortune 500 companies. Analyzes 50+ data sources in seconds.</div><span class="feat-tag">AI-POWERED</span></div>
-    <div class="feat"><span class="feat-icon">📱</span><div class="feat-title">Plain WhatsApp</div><div class="feat-desc">No app to install. No dashboard to log in. Works on any phone, any plan. Just WhatsApp.</div><span class="feat-tag">ZERO FRICTION</span></div>
+    <div class="feat"><span class="feat-icon">⏰</span><div class="feat-title">8:15 AM on weekdays</div><div class="feat-desc">Scheduled for weekday delivery before the market opens. A connected Telegram chat and your explicit briefing opt-in are required.</div><span class="feat-tag">SCHEDULED</span></div>
+    <div class="feat"><span class="feat-icon">📊</span><div class="feat-title">Indian market context</div><div class="feat-desc">The briefing can include global cues, Indian market levels, sector context and relevant events based on available data.</div><span class="feat-tag">MARKET BRIEFING</span></div>
+    <div class="feat"><span class="feat-icon">📱</span><div class="feat-title">Direct to Telegram</div><div class="feat-desc">Connect your private Telegram chat from the authenticated Stockflik portal. Briefings stay off until you enable them.</div><span class="feat-tag">OPT-IN DELIVERY</span></div>
     <div class="feat"><span class="feat-icon">🌐</span><div class="feat-title">Global + Local Context</div><div class="feat-desc">US futures, European close, Asian open, SGX Nifty — combined with India-specific FII/DII data and sector analysis.</div><span class="feat-tag">COMPREHENSIVE</span></div>
     <div class="feat"><span class="feat-icon">🎯</span><div class="feat-title">Actionable Levels</div><div class="feat-desc">Nifty support and resistance. Key levels to watch. Not noise — signal. Every message tells you where to watch.</div><span class="feat-tag">PRECISE</span></div>
-    <div class="feat"><span class="feat-icon">🔒</span><div class="feat-title">Reply STOP Anytime</div><div class="feat-desc">No lock-in. No cancellation forms. Reply STOP to any message and you're instantly unsubscribed.</div><span class="feat-tag">NO LOCK-IN</span></div>
+    <div class="feat"><span class="feat-icon">🔒</span><div class="feat-title">Cancel Anytime</div><div class="feat-desc">No lock-in. No cancellation forms. Manage and cancel your subscription anytime at stockflik.com/account.</div><span class="feat-tag">NO LOCK-IN</span></div>
   </div>
 </section>
 
@@ -632,83 +629,30 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
   <div class="demo-inner">
     <div class="reveal">
       <div class="sec-eye">Sample Summary</div>
-      <div class="sec-title">This is what lands in<br>your WhatsApp <em>tomorrow.</em></div>
+      <div class="sec-title">An example of your<br>Telegram briefing <em>format.</em></div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);background:rgba(var(--gr),.08);border:1px solid rgba(var(--gr),.2);border-radius:8px;padding:10px 14px;margin-top:18px;display:inline-block;">⚠ Sample brief shown for illustration. Real briefs use live market data.</div>
     </div>
     <div class="demo-grid reveal">
       <div class="demo-card">
         <div class="demo-hdr">
           <span class="demo-title-t">⬡ Stockflik Pre-Market Summary</span>
-          <span class="demo-date" id="demoDate">Today, 08:15 AM IST</span>
+          <span class="demo-date" id="demoDate">Illustrative sample</span>
         </div>
         <div class="demo-tabs">
-          <div class="demo-tab active" onclick="switchDemo('pre',this)">Pre-Market</div>
-          <div class="demo-tab" onclick="switchDemo('ipo',this)">IPO Alert</div>
-          <div class="demo-tab" onclick="switchDemo('post',this)">Post-Market</div>
+          <div class="demo-tab active">Weekday pre-market briefing</div>
         </div>
         <div class="demo-body" id="demoBody"></div>
       </div>
       <div>
-        <div class="sec-sub" style="margin-bottom:24px;">This is the exact format subscribers receive. Clean, concise, actionable. Everything you need before NSE opens.</div>
+        <div class="sec-sub" style="margin-bottom:24px;">Illustrative content only. Actual briefing details depend on the market information available for that run and your subscription access.</div>
         <div>
-          <div class="tl-item"><div class="tl-icon">🌙</div><div style="flex:1"><div class="tl-title">AI scans overnight data</div><div class="tl-sub">50+ sources processed</div></div><div class="tl-time">~02:00 AM</div></div>
-          <div class="tl-item"><div class="tl-icon">✍️</div><div style="flex:1"><div class="tl-title">Summary generated</div><div class="tl-sub">Claude writes your brief</div></div><div class="tl-time">~07:45 AM</div></div>
-          <div class="tl-item"><div class="tl-icon">📤</div><div style="flex:1"><div class="tl-title">Delivered to WhatsApp</div><div class="tl-sub">Direct to your phone</div></div><div class="tl-time">08:15 AM</div></div>
+          <div class="tl-item"><div class="tl-icon">🌙</div><div style="flex:1"><div class="tl-title">Market information is prepared</div><div class="tl-sub">Data varies by run</div></div><div class="tl-time">Before scheduled delivery</div></div>
+          <div class="tl-item"><div class="tl-icon">✍️</div><div style="flex:1"><div class="tl-title">Summary generated</div><div class="tl-sub">Briefing content is prepared from available market data</div></div><div class="tl-time">Before scheduled delivery</div></div>
+          <div class="tl-item"><div class="tl-icon">📤</div><div style="flex:1"><div class="tl-title">Sent to Telegram</div><div class="tl-sub">If connected and opted in</div></div><div class="tl-time">08:15 AM</div></div>
           <div class="tl-item"><div class="tl-icon">🔔</div><div style="flex:1"><div class="tl-title">NSE opens</div><div class="tl-sub">You're already prepared</div></div><div class="tl-time">09:15 AM</div></div>
         </div>
-        <button class="btn-primary" style="width:100%;justify-content:center;margin-top:24px;" onclick="openMo()">Get Tomorrow's Brief →</button>
+        <button class="btn-primary" style="width:100%;justify-content:center;margin-top:24px;" onclick="startFreeTrial()">Create account →</button>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- COMPARISON TABLE -->
-<div id="compare">
-  <div class="compare-wrap">
-    <div class="reveal">
-      <div class="sec-eye">Why Stockflik</div>
-      <div class="sec-title">vs. Everything<br><em>else</em> you're doing</div>
-      <div class="sec-sub">See exactly why 2,247 investors switched their morning routine.</div>
-    </div>
-    <div class="reveal" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-      <table class="compare-table" style="min-width:600px;">
-        <thead>
-          <tr>
-            <th>Feature</th>
-            <th class="hl">⬡ Stockflik</th>
-            <th>Reading News Yourself</th>
-            <th>YouTube Analysts</th>
-            <th>Paid Research Apps</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Time required daily</td><td class="hl" style="color:var(--green);font-weight:700">2 minutes</td><td>45–60 minutes</td><td>20–40 minutes</td><td>15–30 minutes</td></tr>
-          <tr><td>Available before 9:15 AM</td><td class="hl"><span class="chk">✓ Always</span></td><td><span class="part">~ Sometimes</span></td><td><span class="cross">✗ Rarely</span></td><td><span class="chk">✓ Yes</span></td></tr>
-          <tr><td>FII/DII flow data</td><td class="hl"><span class="chk">✓ Daily</span></td><td><span class="part">~ Manually</span></td><td><span class="cross">✗ Rarely</span></td><td><span class="chk">✓ Yes</span></td></tr>
-          <tr><td>Global cues + SGX Nifty</td><td class="hl"><span class="chk">✓ Every day</span></td><td><span class="part">~ If you check</span></td><td><span class="part">~ Sometimes</span></td><td><span class="chk">✓ Yes</span></td></tr>
-          <tr><td>AI-synthesized insight</td><td class="hl"><span class="chk">✓ Claude AI</span></td><td><span class="cross">✗ Manual</span></td><td><span class="cross">✗ Human opinion</span></td><td><span class="part">~ Basic</span></td></tr>
-          <tr><td>No app needed</td><td class="hl"><span class="chk">✓ Just WhatsApp</span></td><td><span class="chk">✓</span></td><td><span class="chk">✓</span></td><td><span class="cross">✗ App required</span></td></tr>
-          <tr><td>Cost per month</td><td class="hl" style="color:var(--green);font-weight:700">₹100/month</td><td>Free (costs time)</td><td>Free (costs time)</td><td>₹500–₹2,000/month</td></tr>
-          <tr><td>Cancel anytime</td><td class="hl"><span class="chk">✓ Reply STOP</span></td><td><span class="chk">✓</span></td><td><span class="chk">✓</span></td><td><span class="part">~ Via support</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div style="text-align:center;margin-top:32px;"><button class="btn-primary" style="margin:0 auto;" onclick="openMo()">Switch to Stockflik →</button></div>
-  </div>
-</div>
-
-<!-- CALCULATOR -->
-<div class="calc-wrap">
-  <div class="calc-inner">
-    <div class="reveal">
-      <div class="sec-eye" style="justify-content:center;">ROI Calculator</div>
-      <div class="sec-title" style="text-align:center;">How fast do you<br><em>decide</em> every morning?</div>
-    </div>
-    <div class="calc-box reveal">
-      <label class="calc-lbl">How long does your morning market analysis take? <span class="calc-min" id="calcMins">30 min</span></label>
-      <input type="range" class="calc-slider" id="calcSlider" min="5" max="120" value="30" oninput="updateCalc(this.value)">
-      <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--t3);margin-top:4px;"><span>5 min</span><span>120 min</span></div>
-      <div class="calc-res" id="calcRes"></div>
-      <div class="calc-msg" id="calcMsg"></div>
     </div>
   </div>
 </div>
@@ -717,94 +661,82 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <section class="section" id="pricing">
   <div class="reveal">
     <div class="sec-eye">Pricing</div>
-    <div class="sec-title">Less than your<br>daily <em>chai.</em></div>
-    <div class="sec-sub">₹100/month for daily market intelligence. No hidden fees, no complexity.</div>
+    <div class="sec-title">Start with a<br><em>free account.</em></div>
+    <div class="sec-sub">The free tier provides a limited briefing preview. Full briefings require an active paid or trial subscription. Telegram delivery requires a separate connection and explicit opt-in.</div>
   </div>
-  <div class="pricing-grid reveal">
-    <div class="price-card">
-      <div class="price-plan">Free Trial</div>
-      <div class="price-amt">₹0</div>
-      <div class="price-period">10 summaries · no card required</div>
-      <ul class="price-feats" style="margin-top:16px;">
-        <li><span class="pf-y">✓</span>Daily pre-market summary</li>
-        <li><span class="pf-y">✓</span>Global market recap</li>
-        <li><span class="pf-y">✓</span>Nifty 50 levels</li>
-        <li><span class="pf-n">○</span>Unlimited access</li>
-        <li><span class="pf-n">○</span>Priority delivery</li>
+
+  <div class="reveal" style="margin-top:48px;">
+    <div style="max-width:500px;margin:0 auto 60px;background:linear-gradient(135deg,rgba(232,168,48,0.08),rgba(232,168,48,0.02));border:1px solid rgba(232,168,48,0.4);border-radius:24px;padding:40px;text-align:center;">
+
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">
+        Free account
+      </div>
+
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:52px;color:var(--gold);line-height:1;margin-bottom:4px;">
+        FREE
+      </div>
+
+      <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);margin-bottom:24px;">
+        Free account access
+      </div>
+
+      <ul style="list-style:none;text-align:left;margin-bottom:32px;display:inline-block;">
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;border-bottom:1px solid var(--b);display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          Limited free-tier briefing preview (up to 10 sends)
+        </li>
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;border-bottom:1px solid var(--b);display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          Market mood and selected global cues
+        </li>
+        <li style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:8px 0;display:flex;gap:10px;">
+          <span style="color:var(--green);">✓</span>
+          Scheduled at 8:15 AM IST on weekdays, after Telegram opt-in
+        </li>
       </ul>
-      <button class="btn-plan off" onclick="openMo()">Start Free Trial</button>
-      <div class="price-trust"><span class="pt-item"><span class="pt-ic">✓</span>No card needed</span><span class="pt-item"><span class="pt-ic">✓</span>Instant access</span></div>
-    </div>
-    <div class="price-card featured">
-      <div class="price-badge">MOST POPULAR</div>
-      <div class="price-plan">Daily Plan</div>
-      <div class="price-amt">₹1,200</div>
-      <div class="price-period">per year · billed annually</div>
-      <div class="price-per">= ₹100 / month</div>
-      <ul class="price-feats">
-        <li><span class="pf-y">✓</span>Daily AI market summary</li>
-        <li><span class="pf-y">✓</span>Global overnight recap</li>
-        <li><span class="pf-y">✓</span>Nifty 50 key levels</li>
-        <li><span class="pf-y">✓</span>Sector movers to watch</li>
-        <li><span class="pf-y">✓</span>FII / DII flow snapshot</li>
-      </ul>
-      <button class="btn-plan on" onclick="openMo()">Get Started →</button>
-      <div class="price-trust">
-        <span class="pt-item"><span class="pt-ic">🔒</span>Encrypted</span>
-        <span class="pt-item"><span class="pt-ic">✓</span>7-day refund policy</span>
-        <span class="pt-item"><span class="pt-ic">✓</span>Pause anytime</span>
+
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--green);margin-bottom:20px;">
+        Free account access
+      </div>
+
+      <button class="btn-primary" style="width:100%;justify-content:center;font-size:16px;padding:16px;" onclick="startFreeTrial()">
+        Create account →
+      </button>
+
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-top:12px;">
+        Sign up, complete OTP verification, then connect Telegram from your account portal.
       </div>
     </div>
-    <div class="price-card">
-      <div class="price-plan">Premium Bundle</div>
-      <div class="price-amt" style="font-size:26px;color:var(--t3);letter-spacing:-.5px;">Coming Soon</div>
-      <div class="price-period">est. ₹4,800/year</div>
-      <ul class="price-feats" style="margin-top:16px;">
-        <li><span class="pf-y">✓</span>Everything in Daily</li>
-        <li><span class="pf-n">○</span>Personalized watchlist</li>
-        <li><span class="pf-n">○</span>IPO alerts</li>
-        <li><span class="pf-n">○</span>Post-market summary</li>
-        <li><span class="pf-n">○</span>Hindi language option</li>
-      </ul>
-      <button class="btn-plan off" onclick="toast('We\'ll notify you when Premium launches!','🔔')">Notify Me</button>
+
+    <div style="text-align:center;margin-top:20px;">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:24px;">
+        Paid plans
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);max-width:540px;margin:0 auto 18px;line-height:1.7;">
+        Paid and trial subscribers receive the full weekday briefing, including exact Nifty levels and selected stocks and sectors. Annual and monthly plans include a 10-day free trial.
+      </div>
+      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+        <div style="background:var(--bg2);border:1px solid var(--b);border-radius:16px;padding:24px 28px;min-width:180px;">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:8px;">
+            Monthly plan
+          </div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--gold);">
+            ₹149<span style="font-size:13px;color:var(--t3);">/month</span>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid rgba(232,168,48,0.3);border-radius:16px;padding:24px 28px;min-width:180px;">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:8px;">
+            Annual plan
+          </div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--gold);">
+            ₹1,200<span style="font-size:13px;color:var(--t3);">/year</span>
+          </div>
+        </div>
+
+      </div>
     </div>
   </div>
 </section>
-
-<!-- ROADMAP -->
-<section class="section" id="roadmap" style="padding-top:0;">
-  <div class="reveal">
-    <div class="sec-eye">Roadmap</div>
-    <div class="sec-title">What's coming<br><em>next</em></div>
-    <div class="sec-sub">We're just getting started. Here's what we're building for Indian investors.</div>
-  </div>
-  <div class="rm-grid reveal">
-    <div class="rm-card live"><span class="rm-status rm-s-live">Live Now</span><span class="rm-icon">☀️</span><div class="rm-title">Pre-Market Summary</div><div class="rm-desc">Daily AI brief at 8:15 AM. Global cues, Nifty levels, FII/DII flows, sector watch.</div></div>
-    <div class="rm-card soon"><span class="rm-status rm-s-soon">Coming Soon</span><span class="rm-icon">🌙</span><div class="rm-title">Post-Market Summary</div><div class="rm-desc">End-of-day recap at 3:45 PM. What moved, why it moved, what to watch tomorrow.</div></div>
-    <div class="rm-card soon"><span class="rm-status rm-s-soon">Coming Soon</span><span class="rm-icon">🚀</span><div class="rm-title">IPO Alerts</div><div class="rm-desc">Every IPO open/close with GMP, subscription status, allotment dates — on WhatsApp.</div></div>
-    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">🇮🇳</span><div class="rm-title">Hindi Summaries</div><div class="rm-desc">Full pre-market brief in Hindi. Built for Tier-2 and Tier-3 Indian investors.</div></div>
-    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">📋</span><div class="rm-title">Personalized Watchlist</div><div class="rm-desc">Tell us your stocks. Get a summary that includes your specific holdings every morning.</div></div>
-    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">⚡</span><div class="rm-title">Circuit Breaker Alerts</div><div class="rm-desc">Instant WhatsApp ping when any stock hits upper or lower circuit. Real-time.</div></div>
-    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">📊</span><div class="rm-title">Earnings Alerts</div><div class="rm-desc">Quarterly result previews the night before Nifty 50 companies announce earnings.</div></div>
-    <div class="rm-card"><span class="rm-status rm-s-coming">Planned</span><span class="rm-icon">💬</span><div class="rm-title">Ask Market Questions</div><div class="rm-desc">Reply to any summary with a question. Get an AI answer directly in WhatsApp.</div></div>
-  </div>
-  <div style="text-align:center;margin-top:48px;" class="reveal">
-    <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-bottom:16px;">Subscribe now — get early access to every feature as it launches</div>
-    <button class="btn-primary" style="margin:0 auto;" onclick="openMo()">Start Free Trial → Get Early Access</button>
-  </div>
-</section>
-
-<!-- TESTIMONIALS -->
-<div class="testi-wrap-outer">
-  <div class="testi-inner">
-    <div class="reveal" style="text-align:center;">
-      <div class="sec-eye" style="justify-content:center;">What investors say</div>
-      <div class="sec-title">People <em>love</em> their mornings now</div>
-      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-top:8px;">Early beta users · Names changed for privacy</div>
-    </div>
-    <div class="testi-track-wrap reveal"><div class="testi-track" id="testiTrack"></div></div>
-  </div>
-</div>
 
 <!-- FAQ -->
 <section class="section" id="faq">
@@ -818,18 +750,16 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <!-- CTA BANNER -->
 <div class="cta-banner">
   <div class="sec-eye reveal" style="justify-content:center;">Start today</div>
-  <div class="sec-title reveal" style="margin:0 auto 16px;max-width:700px;text-align:center;">Faster analysis.<br>Sharper decisions. Every <em>morning.</em></div>
-  <div class="sec-sub reveal" style="margin:0 auto 36px;text-align:center;max-width:440px;">Be among the first investors to analyse markets faster and decide with clarity every morning.</div>
+  <div class="sec-title reveal" style="margin:0 auto 16px;max-width:700px;text-align:center;">Start every trading day with <em>clarity.</em></div>
+  <div class="sec-sub reveal" style="margin:0 auto 36px;text-align:center;max-width:520px;">Create an account, complete OTP verification, then connect Telegram and explicitly enable weekday delivery at 8:15 AM IST.</div>
   <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;" class="reveal">
-    <button class="btn-primary" style="font-size:16px;padding:16px 36px;" onclick="openMo()">Get My Free Brief →</button>
-    <button class="btn-ghost" onclick="goTo('#compare')">See how it compares</button>
+    <button class="btn-primary" style="font-size:16px;padding:16px 36px;" onclick="startFreeTrial()">Create account →</button>
+
   </div>
   <div class="trust-row reveal" style="margin-top:20px;">
-    <div class="trust-item"><span class="t-ico">✓</span>10 free summaries</div>
+    <div class="trust-item"><span class="t-ico">Account</span>Free account available</div>
     <span class="trust-sep"></span>
-    <div class="trust-item"><span class="t-ico">✓</span>No credit card</div>
     <span class="trust-sep"></span>
-    <div class="trust-item"><span class="t-ico">🔒</span>End-to-end encrypted</div>
   </div>
 </div>
 
@@ -837,8 +767,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <footer>
   <div class="foot-grid">
     <div>
-      <div class="logo"><div class="logo-mark">⬡</div><span class="logo-name">Stockflik</span></div>
-      <div class="foot-tagline">Pre-market intelligence on WhatsApp.<br>Stockflik by PI Innovate.</div>
+      <div class="logo"><img class="logo-mark" src="logo_f.png" alt="Stockflik"><span class="logo-name">Stockflik</span></div>
+      <div class="foot-tagline">Indian market intelligence on Telegram.<br>Stockflik by PI Innovate.</div>
     </div>
     <div>
       <div class="foot-col-title">Product</div>
@@ -847,70 +777,162 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
         <li><a onclick="goTo('#features')">Features</a></li>
         <li><a onclick="goTo('#demo')">Sample summary</a></li>
         <li><a onclick="goTo('#pricing')">Pricing</a></li>
-        <li><a onclick="goTo('#roadmap')">Roadmap</a></li>
+
       </ul>
     </div>
     <div>
-      <div class="foot-col-title">Company</div>
+      <div class="foot-col-title">Contact</div>
       <ul class="foot-links">
-        <li><a>About PI Innovate</a></li>
-        <li><a>Blog</a></li>
-        <li><a href="mailto:hello@stockflik.in">hello@stockflik.in</a></li>
-        <li><a onclick="toast('Referral program launching soon! 🎁','🎁')">Refer a Friend</a></li>
+        <li><a href="mailto:hello@stockflik.com">hello@stockflik.com</a></li>
       </ul>
     </div>
     <div>
       <div class="foot-col-title">Legal</div>
       <ul class="foot-links">
-        <li><a>Privacy Policy</a></li>
-        <li><a>Terms of Service</a></li>
-        <li><a>Refund Policy</a></li>
-        <li><a>Disclaimer</a></li>
+        <li><a href="/stockflik-legal.html#privacy">Privacy Policy</a></li>
+        <li><a href="/stockflik-legal.html#terms">Terms of Service</a></li>
+        <li><a href="/stockflik-legal.html#refund">Refund Policy</a></li>
+        <li><a href="/stockflik-legal.html#disclaimer">Disclaimer</a></li>
       </ul>
     </div>
   </div>
   <div class="foot-bottom">
     <span>© 2026 Stockflik by PI Innovate. All rights reserved.</span>
-    <span style="color:var(--green);">● 96.2% uptime this month</span>
+    <span>Weekday briefing schedule at 8:15 AM IST</span>
   </div>
 </footer>
 <div class="foot-disclaimer">
   <strong>Disclaimer:</strong> Stockflik is not registered with SEBI. All content is for educational and informational purposes only and does not constitute financial advice. Past market summaries do not guarantee future accuracy. Please consult a SEBI-registered investment advisor before making any investment decisions. Investing in the stock market involves risk.
 </div>
 
-<!-- Modal -->
-<div class="mo" id="modal">
+<!-- Sign Up Modal -->
+<div class="mo" id="signupModal">
   <div class="mb">
-    <div class="mc" onclick="closeMo()">✕</div>
-    <div id="moForm">
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
-        <div style="width:44px;height:44px;background:var(--gold);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">⬡</div>
+    <div class="mc" onclick="closeSignup()">✕</div>
+    <div id="signupForm">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <img src="logo_f.png" alt="Stockflik" style="height:45px;width:auto;background:transparent;flex-shrink:0;display:block;">
         <div>
-          <div class="mo-title" style="margin-bottom:0;">Start your free trial</div>
-          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--green);margin-top:3px;">● 10 free summaries waiting</div>
+          <div class="mo-title" style="margin-bottom:0;">Create your account</div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--green);margin-top:3px;">● Free account · Telegram briefing opt-in</div>
         </div>
       </div>
-      <div class="mo-sub">10 free summaries. No credit card. Cancel anytime by replying STOP.</div>
-      <div class="fg"><label class="fl">WhatsApp Number</label><div class="frow"><div class="fpre">🇮🇳 +91</div><input type="tel" class="finp" id="phoneInput" placeholder="98765 43210" maxlength="10"></div></div>
-      <div class="fg"><label class="fl">Your Name (optional)</label><input type="text" class="finp" id="nameInput" placeholder="Aditya"></div>
-      <button class="btn-submit" onclick="submitSub()">Get My Free Brief →</button>
+      <div class="mo-sub">Create your account, verify your phone by OTP, then connect Telegram and explicitly enable weekday briefings scheduled for 8:15 AM IST.</div>
+      <div class="fg"><label class="fl">Mobile number</label><div class="frow"><div class="fpre">🇮🇳 +91</div><input type="tel" class="finp" id="suPhone" placeholder="9XXXXXXXXX" maxlength="10" autocomplete="tel-national"></div></div>
+      <div class="fg"><label class="fl">Email</label><input type="email" class="finp" id="suEmail" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="fg"><label class="fl">Your Name</label><input type="text" class="finp" id="suName" placeholder="" autocomplete="off" maxlength="80"></div>
+      <div class="fg"><label class="fl">Password</label><input type="password" class="finp" id="suPass" placeholder="At least 8 chars, 1 letter + 1 number" autocomplete="new-password"></div>
+      <div class="fg"><label class="fl">Confirm Password</label><input type="password" class="finp" id="suPass2" placeholder="Re-enter password" autocomplete="new-password"></div>
+      <button class="btn-submit" id="suSubmit" onclick="submitSignup()">Create account →</button>
+      <div id="suMsg" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--red);margin-top:10px;min-height:18px;"></div>
+      <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:14px;">
+        Already have an account?
+        <a onclick="closeSignup();openLogin();" style="color:var(--gold);cursor:pointer;">Sign in</a>
+      </div>
       <div class="mo-trust">
-        <span><span class="ic">🔒</span>End-to-end encrypted</span>
-        <span><span class="ic">✓</span>No credit card</span>
-        <span><span class="ic">✓</span>Reply STOP to cancel</span>
+        <span><span class="ic">🔒</span>Password hashed (scrypt)</span>
+        <span><span class="ic">✓</span>No payment required to create an account.</span>
         <span><span class="ic">⚠</span>Educational only · Not SEBI registered</span>
       </div>
     </div>
-    <div class="mo-success" id="moSuccess">
-      <div style="font-size:52px;margin-bottom:16px;">🎉</div>
-      <div class="mo-title">You're subscribed to Stockflik!</div>
-      <div class="mo-sub">Your first pre-market brief arrives tomorrow morning at 8:15 AM IST.<br><br>Save our WhatsApp number so you recognise us when the message arrives.</div>
-      <div style="background:rgba(var(--gr),.08);border:1px solid rgba(var(--gr),.2);border-radius:12px;padding:16px;margin-top:20px;">
-        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);margin-bottom:4px;">NEXT DELIVERY</div>
-        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--gold);">Tomorrow, 8:15 AM IST</div>
+
+    <div id="signupOtpStep" style="display:none;">
+      <div class="mo-title">Verify your mobile number</div>
+      <div class="mo-sub">
+        Enter the OTP sent to your registered mobile number.
       </div>
-      <button class="btn-submit" style="margin-top:20px;" onclick="closeMo()">Done →</button>
+
+      <div class="fg">
+        <label class="fl">Mobile OTP</label>
+        <input
+          type="text"
+          class="finp"
+          id="suOtp"
+          placeholder="Enter OTP"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="8"
+        >
+      </div>
+
+      <button class="btn-submit" id="suVerifyBtn" onclick="verifySignupOtp()">
+        Verify & Create Account →
+      </button>
+
+      <button
+        type="button"
+        class="btn-submit"
+        id="suResendBtn"
+        onclick="resendSignupOtp()"
+        style="margin-top:10px;background:transparent;border:1px solid var(--green);color:var(--green);"
+        disabled
+      >
+        Resend OTP in 60s
+      </button>
+
+      <div id="suOtpMsg" style="font-family:'DM Mono',monospace;font-size:12px;margin-top:12px;min-height:18px;"></div>
     </div>
+
+    <div id="signupChoice" style="display:none;text-align:center;padding:8px 0;">
+      <div style="font-size:48px;margin-bottom:12px;">🎉</div>
+      <div class="mo-title" id="signupChoiceTitle" style="margin-bottom:6px;">Account created successfully!</div>
+      <div class="mo-sub" id="signupChoiceMessage" style="margin-bottom:22px;">Activating your free access…</div>
+      <a id="signupPortalLink" href="/stockflik-portal.html" class="btn-submit" style="display:none;text-decoration:none;">Open portal to connect Telegram</a>
+      <button class="btn-submit" id="retryFreeActivationBtn" type="button" onclick="retryFreeActivation()" style="display:none;">Retry free access activation</button>
+    </div>
+  </div>
+</div>
+
+<!-- Login Modal -->
+<div class="mo" id="loginModal">
+  <div class="mb">
+    <div class="mc" onclick="closeLogin()">✕</div>
+    <div id="loginForm">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <img src="logo_f.png" alt="Stockflik" style="height:45px;width:auto;background:transparent;flex-shrink:0;display:block;">
+        <div>
+          <div class="mo-title" style="margin-bottom:0;">Welcome back</div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t2);margin-top:3px;">Sign in to manage your subscription</div>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Phone or Email</label><input type="text" class="finp" id="liIdent" placeholder="9XXXXXXXXX or you@example.com" autocomplete="off"></div>
+      <div class="fg"><label class="fl">Password</label><input type="password" class="finp" id="liPass" placeholder="••••••••" autocomplete="current-password"></div>
+      <div style="text-align:right;margin:-8px 0 14px;font-family:'DM Mono',monospace;font-size:12px;"><a href="#" id="forgotPasswordLink" style="color:var(--gold);">Forgot Password?</a></div>
+      <button class="btn-submit" id="liSubmit" onclick="submitLogin()">Sign in →</button>
+      <div id="liMsg" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--red);margin-top:10px;min-height:18px;"></div>
+      <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:14px;">
+        New here?
+        <a onclick="closeLogin();openSignup();" style="color:var(--gold);cursor:pointer;">Create an account</a>
+      </div>
+    </div>
+    <div id="passwordRecovery" style="display:none;">
+      <div class="mo-title" style="margin-bottom:6px;">Reset your password</div>
+      <div class="mo-sub" style="margin-bottom:20px;">Use the registered Indian mobile number. If an account exists, an OTP will be sent.</div>
+      <div id="recoveryPhoneStep">
+        <div class="fg"><label class="fl" for="recoveryPhone">Mobile number</label><input class="finp" id="recoveryPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="9XXXXXXXXX"></div>
+        <button class="btn-submit" id="recoveryRequestBtn" type="button" onclick="requestPasswordResetOtp()">Send OTP</button>
+      </div>
+      <div id="recoveryOtpStep" style="display:none;">
+        <div class="fg"><label class="fl" for="recoveryOtp">OTP</label><input class="finp" id="recoveryOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter OTP"></div>
+        <div class="fg"><label class="fl" for="recoveryNewPassword">New password</label><input class="finp" id="recoveryNewPassword" type="password" autocomplete="new-password" maxlength="128"></div>
+        <div class="fg"><label class="fl" for="recoveryConfirmPassword">Confirm new password</label><input class="finp" id="recoveryConfirmPassword" type="password" autocomplete="new-password" maxlength="128"></div>
+        <button class="btn-submit" id="recoveryVerifyBtn" type="button" onclick="verifyPasswordResetOtp()">Reset password</button>
+      </div>
+      <div id="recoverySuccessStep" style="display:none;">
+        <div class="mo-sub" id="recoverySuccessMessage" role="status" style="margin:16px 0;">If your OTP was valid and your new password met the requirements, recovery is processing. Please try signing in shortly.</div>
+        <button class="btn-submit" type="button" onclick="returnToPasswordLogin()">Return to sign in</button>
+      </div>
+      <div id="recoveryMsg" role="status" aria-live="polite" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--red);margin-top:10px;min-height:18px;"></div>
+      <div style="text-align:center;font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-top:14px;"><a href="#" id="recoveryBackLink" style="color:var(--gold);">Back to sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky bottom CTA -->
+<div class="sticky-cta" id="stickyCta">
+  <div class="sticky-cta-text"><strong>Weekday Telegram briefing</strong> · 8:15 AM IST</div>
+  <div class="sticky-cta-right">
+    <button class="sticky-cta-btn" onclick="startFreeTrial()">Apply Free →</button>
   </div>
 </div>
 
@@ -918,15 +940,17 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 <div class="exit-popup" id="exitPopup">
   <div class="ep-box">
     <div class="ep-close" onclick="closeExit()">✕</div>
-    <div class="ep-emoji">⚡</div>
-    <div class="ep-title">Wait — get your first brief free</div>
-    <div class="ep-sub">10 free summaries. No credit card. See exactly what the top investors read every morning before NSE opens.</div>
-    <button class="btn-submit" onclick="closeExit();openMo()">Get My Free Brief →</button>
-    <div style="margin-top:12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);cursor:pointer;" onclick="closeExit()">No thanks, I enjoy 45-minute morning routines</div>
+    <div class="ep-emoji">🏆</div>
+    <div class="ep-title">Get your market briefing on Telegram</div>
+    <div class="ep-sub">Create an account, verify your phone, connect Telegram and choose whether to enable weekday briefings.</div>
+    <button class="btn-submit" onclick="closeExit();startFreeTrial()">Create account →</button>
+    <div style="margin-top:12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--t3);cursor:pointer;" onclick="closeExit()">Maybe later</div>
   </div>
 </div>
 
 <script>
+// Signup handoff is to the authenticated portal after OTP and free access activation.
+
 // CURSOR
 const cur=document.getElementById('cur'),ring=document.getElementById('curRing');
 let mx=0,my=0,rx=0,ry=0;
@@ -957,43 +981,12 @@ function closeMob(){
   document.body.style.overflow='';
 }
 
-// TICKER
-const tData=[
-  {s:'NIFTY 50',v:'22,345.65',c:'+0.42%',u:true},{s:'SENSEX',v:'73,612.30',c:'+0.38%',u:true},
-  {s:'BANKNIFTY',v:'47,821.10',c:'-0.12%',u:false},{s:'S&P FUT',v:'5,218.25',c:'+0.31%',u:true},
-  {s:'NASDAQ FUT',v:'18,102.50',c:'+0.55%',u:true},{s:'DOW FUT',v:'38,745',c:'+0.18%',u:true},
-  {s:'GOLD',v:'₹72,450',c:'+0.22%',u:true},{s:'CRUDE OIL',v:'$82.14',c:'-0.45%',u:false},
-  {s:'USD/INR',v:'83.42',c:'+0.08%',u:false},{s:'NIKKEI',v:'38,921',c:'+1.12%',u:true},
-  {s:'SGX NIFTY',v:'+45 pts',c:'gap-up',u:true},{s:'VIX',v:'12.4',c:'-0.8',u:false},
-];
-document.getElementById('tickerTrack').innerHTML=[...tData,...tData].map(d=>`<div class="t-item"><span class="t-sym">${d.s}</span><span>${d.v}</span><span class="${d.u?'t-up':'t-dn'}">${d.c}</span></div>`).join('');
-
-// LIVE COUNTERS
-let subBase=2247,msgBase=68400;
-function animCounter(el,target,dur=1500){
-  const start=parseInt(el.textContent.replace(/,/g,''))||0;
-  const range=target-start;
-  const t0=performance.now();
-  (function u(now){
-    const p=Math.min((now-t0)/dur,1);
-    const e=1-Math.pow(1-p,3);
-    el.textContent=Math.round(start+range*e).toLocaleString('en-IN');
-    if(p<1)requestAnimationFrame(u);
-  })(performance.now());
-}
-setTimeout(()=>{
-  const cs=document.getElementById('counterSubs');
-  const cm=document.getElementById('counterMsgs');
-  if(cs)animCounter(cs,subBase);
-  if(cm)animCounter(cm,msgBase);
-},600);
-
 // HOW VISUALS
 const howVis=[
-  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">📱</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:8px;">Enter your number</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);margin-bottom:20px;">Just your WhatsApp number. Nothing else.</div><div style="background:var(--bg2);border:1px solid var(--b2);border-radius:12px;padding:16px;display:flex;gap:10px;max-width:260px;margin:0 auto;"><span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t2);padding:10px 12px;background:var(--sur);border-radius:8px;white-space:nowrap;">🇮🇳 +91</span><span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--t3);padding:10px 12px;flex:1;background:var(--sur);border-radius:8px;">98765 43210</span></div></div>`,
-  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">🤖</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:12px;">AI scans 50+ sources</div><div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--t2);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;">${['S&P 500','Nasdaq','Nikkei','SGX Nifty','FII Data','DII Data','RBI Policy','US Fed','Sector Data','Crude Oil','USD/INR','Gold','CPI Data','Earnings'].map(t=>`<span style="background:var(--sur);border:1px solid var(--b);border-radius:6px;padding:4px 10px;">${t}</span>`).join('')}</div></div>`,
-  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:12px;">📨</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:4px;">8:15 AM — message sent</div><div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--green);margin-bottom:16px;animation:lp 2s infinite;">● Delivered to 2,247 investors</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);">Before NSE opens at 9:15 AM<br>You have a full hour to prepare</div></div>`,
-  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:12px;">📈</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:12px;">Trade with conviction</div><div style="display:flex;gap:12px;justify-content:center;font-family:'DM Mono',monospace;font-size:12px;"><div style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:10px 16px;color:var(--green);">Support<br><strong style="font-size:16px;">22,150</strong></div><div style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);border-radius:8px;padding:10px 16px;color:var(--red);">Resist<br><strong style="font-size:16px;">22,480</strong></div></div></div>`
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">01</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:8px;">Create an account and verify by OTP</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);">Sign up with your phone, email, name and password. Enter the OTP sent to your phone.</div></div>`,
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">02</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:8px;">Connect your private Telegram chat</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);">Create a secure link in your account portal, open it in Telegram, and press Start.</div></div>`,
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">03</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:8px;">Choose to enable briefings</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);">Connection does not turn messages on. Explicitly enable weekday briefings in your portal.</div></div>`,
+  `<div style="text-align:center;"><div style="font-size:48px;margin-bottom:16px;">04</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:8px;">Scheduled for 8:15 AM IST</div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--t2);">Weekday delivery to your connected Telegram chat while your briefing preference is enabled.</div></div>`
 ];
 const hv=document.getElementById('howVisual');
 hv.innerHTML=howVis[0];
@@ -1005,116 +998,575 @@ function setStep(el,idx){
 }
 
 // DEMO TABS
-const demoContent={
-  pre:`<div class="d-row"><span class="d-emoji">🌐</span><div><div class="d-key">Global Markets Overnight</div><div class="d-val">S&P 500 Futures <span class="vu">+0.41%</span> · Nasdaq Futures <span class="vu">+0.62%</span><br>Nikkei 225 <span class="vu">+1.12%</span> · SGX Nifty <span class="vu">+45 pts</span> gap-up open<br>Europe closed flat-to-positive</div></div></div>
-<div class="d-row"><span class="d-emoji">📊</span><div><div class="d-key">Nifty 50 Outlook</div><div class="d-val">Support: <strong>22,150</strong> · Resistance: <strong>22,480</strong><br>Bias: <span class="vu">Mildly Bullish</span> · RSI at 58 — room to move higher<br>Watch 22,300 breakout confirmation</div></div></div>
-<div class="d-row"><span class="d-emoji">🏭</span><div><div class="d-key">Sectors to Watch</div><div class="d-val"><span class="vu">IT</span> — strong US tech, TCS & Infosys likely positive<br><span class="vu">Banking</span> — RBI neutral, HDFC Bank key level 1,680<br><span class="vg">FMCG</span> — defensive FII buying continuing</div></div></div>
-<div class="d-row"><span class="d-emoji">💰</span><div><div class="d-key">FII / DII Flows</div><div class="d-val">FII Net: <span class="vu">+₹1,240 Cr</span> (net buying — bullish signal)<br>DII Net: <span class="vu">+₹892 Cr</span> (supporting market)</div></div></div>
-<div class="d-row"><span class="d-emoji">📅</span><div><div class="d-key">Events Today</div><div class="d-val">India CPI at 05:30 PM · US Retail Sales 06:00 PM</div></div></div>`,
-  ipo:`<div class="d-row"><span class="d-emoji">🚀</span><div><div class="d-key">IPO Alert — Open Now</div><div class="d-val"><strong>Example Corp Ltd</strong> IPO open for subscription<br>Price Band: ₹480–₹520 per share<br>GMP: <span class="vu">+₹95 (18% premium)</span> · Issue Size: ₹2,800 Cr</div></div></div>
-<div class="d-row"><span class="d-emoji">📋</span><div><div class="d-key">Subscription Status (Day 2)</div><div class="d-val">QIB: <span class="vu">14.2x subscribed</span> · NII: <span class="vu">9.8x</span><br>RII: <span class="vu">7.1x subscribed</span> · Overall: <span class="vu">10.4x</span></div></div></div>
-<div class="d-row"><span class="d-emoji">📆</span><div><div class="d-key">Key Dates</div><div class="d-val">Close: Day 3 · Allotment: T+6<br>Listing: T+7 on NSE & BSE<br>Analyst view: <span class="vu">Subscribe for Listing Gains</span></div></div></div>
-<div class="d-row"><span class="d-emoji">💡</span><div><div class="d-key">Stockflik View</div><div class="d-val">Strong GMP + institutional demand. Fundamentals solid. Apply in RII category for better allotment odds.</div></div></div>`,
-  post:`<div class="d-row"><span class="d-emoji">📊</span><div><div class="d-key">Market Close Summary</div><div class="d-val">Nifty 50: <strong>22,419.95</strong> <span class="vu">▲ +74.30 (+0.33%)</span><br>Sensex: <strong>73,852.60</strong> <span class="vu">▲ +240.30</span><br>BankNifty: <strong>47,980.15</strong> <span class="vu">▲ +159.05</span></div></div></div>
-<div class="d-row"><span class="d-emoji">🏆</span><div><div class="d-key">Top Gainers Today</div><div class="d-val">Infosys <span class="vu">+2.4%</span> · HDFC Bank <span class="vu">+1.8%</span> · ITC <span class="vu">+1.5%</span></div></div></div>
-<div class="d-row"><span class="d-emoji">📉</span><div><div class="d-key">Top Losers Today</div><div class="d-val">Tata Motors <span class="vd">-1.2%</span> · ONGC <span class="vd">-0.9%</span> · M&M <span class="vd">-0.6%</span></div></div></div>
-<div class="d-row"><span class="d-emoji">🔮</span><div><div class="d-key">Tomorrow's Watch</div><div class="d-val">US Fed minutes tonight · Watch IT sector<br>SGX Nifty suggesting flat open · Key: 22,400 hold</div></div></div>`
-};
-function switchDemo(key,el){
-  document.querySelectorAll('.demo-tab').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active');
-  document.getElementById('demoBody').innerHTML=demoContent[key];
-}
+const demoContent={pre:
+  `<div class="d-row"><span class="d-emoji">Global</span><div><div class="d-key">Global cues</div><div class="d-val">Overnight market movements and context from available data.</div></div></div>
+<div class="d-row"><span class="d-emoji">India</span><div><div class="d-key">Indian market outlook</div><div class="d-val">Market context and key levels where available.</div></div></div>
+<div class="d-row"><span class="d-emoji">Sectors</span><div><div class="d-key">Sectors and stocks to watch</div><div class="d-val">Selected watchlist context varies with the available data and subscription tier.</div></div></div>
+<div class="d-row"><span class="d-emoji">Flows</span><div><div class="d-key">FII / DII and events</div><div class="d-val">Institutional flow information and relevant events where available.</div></div></div>`};
 document.getElementById('demoBody').innerHTML=demoContent.pre;
-document.getElementById('demoDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+', 08:15 AM IST';
 
-// CALCULATOR
-function updateCalc(val){
-  document.getElementById('calcMins').textContent=val+' min';
-  const m=parseInt(val),days=252;
-  const hrs=Math.round(m*days/60);
-  const saved=Math.round((m-2)*days/60);
-  const perDay=Math.round(120000/days);
-  document.getElementById('calcRes').innerHTML=`
-    <div class="cr-item"><div class="cr-val" style="color:var(--red)">${hrs}h</div><div class="cr-lbl">Hours spent yearly</div></div>
-    <div class="cr-item"><div class="cr-val" style="color:var(--green)">${saved}h</div><div class="cr-lbl">Hours saved with us</div></div>
-    <div class="cr-item"><div class="cr-val" style="color:var(--gold)">₹${perDay}</div><div class="cr-lbl">Cost per trading day</div></div>`;
-  document.getElementById('calcMsg').innerHTML=`You spend <strong style="color:var(--red)">${hrs} hours/year</strong> on morning analysis. Stockflik compresses that into <strong style="color:var(--green)">2 minutes</strong> for just <strong style="color:var(--gold)">₹${perDay}/trading day</strong> — faster decisions, sharper trades.`;
-}
-updateCalc(30);
-
-// TESTIMONIALS
-const testis=[
-  {t:'"I used to open 6 apps before market open — news, screeners, Twitter, YouTube. Now one WhatsApp message covers everything. Same insight, zero effort."',n:'Rahul S.',h:'Retail investor · Groww user'},
-  {t:'"The FII/DII data alone is worth it. Knowing institutional flow before 9:15 AM changes how I trade."',n:'Priya M.',h:'Options trader · Zerodha'},
-  {t:'"Honestly shocked this is just ₹100/month. I pay more for coffee."',n:'Vikram K.',h:'Long-term investor · Mumbai'},
-  {t:'"Global cues + Nifty levels + sectors — all in one message. My morning routine is done in 2 minutes."',n:'Ananya R.',h:'Day trader · Delhi'},
-  {t:'"I missed a massive gap-up once because I didn\'t check futures. Never again with Stockflik."',n:'Suresh P.',h:'Swing trader · Bengaluru'},
-  {t:'"The AI writes better market summaries than half the YouTube analysts I used to watch."',n:'Deepak T.',h:'SIP investor · Pune'},
-  {t:'"My entire family uses it now. My dad, my brother, me. One message, three informed traders."',n:'Neha J.',h:'Family investor · Hyderabad'},
-  {t:'"Plain WhatsApp. No login. No app. This is how fintech should be built."',n:'Arjun V.',h:'Tech founder · investor'},
-];
-document.getElementById('testiTrack').innerHTML=[...testis,...testis].map(t=>`<div class="testi-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="testi-stars">★★★★★</div><span style="font-family:'DM Mono',monospace;font-size:9px;color:var(--green);background:rgba(34,197,94,.1);padding:2px 8px;border-radius:100px;">VERIFIED</span></div><div class="testi-text">${t.t}</div><div class="testi-author"><div class="testi-av">${t.n[0]}</div><div><div class="testi-name">${t.n}</div><div class="testi-handle">${t.h}</div></div></div></div>`).join('');
 
 // FAQ
 const faqs=[
-  {q:'How is this different from reading the news myself?',a:'Stockflik scans 50+ sources — US futures, European markets, Asian open, FII/DII flows, economic events — and compresses it into one 200-word message. It would take you 45+ minutes to gather this. We do it overnight and it arrives before you wake up.'},
-  {q:'Which WhatsApp number sends the message?',a:'Stockflik sends via an official WhatsApp Business API. You\'ll receive from our verified business number. Reply STOP anytime to instantly unsubscribe — no forms, no support calls needed.'},
+  {q:'What does the briefing cover?',a:'The weekday briefing can include global market cues, Indian market context, key levels, sector cues and relevant events, based on the market data available for that run. The sample on this page is illustrative.'},
+  {q:'How do I receive it on Telegram?',a:'Create an account and verify your phone by OTP. In your account portal, create a secure Telegram connection link, open it in Telegram and press Start. Then explicitly enable daily briefings. Connecting does not enable messages automatically.'},
   {q:'Is this SEBI registered financial advice?',a:'No. Stockflik provides market information and AI-generated summaries for educational purposes only. We are not SEBI registered. Please consult a SEBI-registered advisor before any investment decisions.'},
-  {q:'What exactly is in each summary?',a:'Every summary includes: global overnight performance (US, Europe, Asia), SGX Nifty indication, Nifty 50 support/resistance levels, top 3 sectors with reasoning, FII/DII net flows, and key economic events for the day.'},
-  {q:'Can I cancel anytime?',a:'Yes. Reply STOP to any Stockflik message and you\'re instantly unsubscribed. No forms, no customer service, no waiting period. Immediate.'},
-  {q:'What\'s coming next?',a:'Post-market summaries (3:45 PM), IPO alerts with GMP, Hindi language option, personalized watchlist briefs, circuit breaker alerts, and earnings season previews. Subscribe now and get access as features launch.'},
-  {q:'Do I need to install anything?',a:'No. Works entirely through your existing WhatsApp. No new app, no account, no dashboard. Just your phone number.'},
-  {q:'Can I refer friends?',a:'Yes! A referral program is coming soon — give 1 month free, get 1 month free. Sign up now and you\'ll be first to know when it launches.'},
+  {q:'When are briefings scheduled?',a:'Weekdays at 8:15 AM IST. The schedule does not currently claim NSE holiday awareness. You can pause or resume briefings in your account portal or through the Telegram bot.'},
+  {q:'Can I cancel anytime?',a:'Yes. Sign in at stockflik.com/account and cancel your subscription with one click. No forms, no customer service, no waiting period.'},
+  {q:'Do I need Telegram?',a:'Yes. You need a Telegram account and a private chat with the Stockflik bot. Your Stockflik account portal provides a time-limited connection link.'},
 ];
 document.getElementById('faqList').innerHTML=faqs.map((f,i)=>`<div class="faq-item" id="faq${i}"><div class="faq-q" onclick="toggleFaq(${i})"><span>${f.q}</span><span class="faq-icon">+</span></div><div class="faq-a">${f.a}</div></div>`).join('');
 function toggleFaq(i){const el=document.getElementById('faq'+i);const was=el.classList.contains('open');document.querySelectorAll('.faq-item').forEach(f=>f.classList.remove('open'));if(!was)el.classList.add('open');}
 
-// MODAL
+// API base — defaults to same origin when served from the backend, falls
+// back to localhost:3000 when opening the file directly.
+// ─────────────────────────────────────────────────────────────────────────
+const API_BASE = (() => {
+  if (window.STOCKFLIK_API) return window.STOCKFLIK_API.replace(/\/$/, '');
+  if (location.protocol.startsWith('http') && location.origin && location.origin !== 'null') {
+    return location.origin;
+  }
+  return 'http://localhost:3000';
+})();
+
+// ─────────────────────────────────────────────────────────────────────────
+// Auth state — token persisted in localStorage, subscriber kept in memory
+// ─────────────────────────────────────────────────────────────────────────
+const TOKEN_KEY = 'stockflik_token';
+const NAME_KEY  = 'stockflik_name';
+function getToken(){ return localStorage.getItem(TOKEN_KEY); }
+function setToken(t,name){ localStorage.setItem(TOKEN_KEY,t); if(name)localStorage.setItem(NAME_KEY,name); }
+function clearToken(){ localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(NAME_KEY); }
+function authHeaders(){ const t=getToken(); return t?{'Authorization':t}:{}; }
+
+async function apiFetch(path, opts={}){
+  const headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{}, opts.auth!==false?authHeaders():{});
+  const init = { method: opts.method||'GET', headers };
+  if (opts.body!=null) init.body = JSON.stringify(opts.body);
+  let res, json;
+  try { res = await fetch(API_BASE + path, init); json = await res.json().catch(()=>({})); }
+  catch (err) { return { ok:false, status:0, data:{error:err.message} }; }
+  return { ok: res.ok, status: res.status, data: json };
+}
+
+function syncNavAuth(){
+  const t = getToken();
+  const loggedOut  = document.getElementById('navLoggedOut');
+  const account    = document.getElementById('navAccount');
+  const navName    = document.getElementById('navName');
+  const mobSignIn  = document.getElementById('mobSignIn');
+  const mobAccount = document.getElementById('mobAccount');
+  if (t) {
+    if (loggedOut)  loggedOut.style.display  = 'none';
+    if (account)    account.style.display    = 'inline-flex';
+    if (mobSignIn)  mobSignIn.style.display  = 'none';
+    if (mobAccount) mobAccount.style.display = 'block';
+    const nm = localStorage.getItem(NAME_KEY);
+    if (navName) navName.textContent = nm ? `Hi, ${nm.split(' ')[0]}` : 'Account';
+  } else {
+    if (loggedOut)  loggedOut.style.display  = 'inline-flex';
+    if (account)    account.style.display    = 'none';
+    if (mobSignIn)  mobSignIn.style.display  = 'block';
+    if (mobAccount) mobAccount.style.display = 'none';
+  }
+}
+
+function goAccount(){
+  // Lightweight account UI; if a dedicated portal page is hosted, send them there.
+  window.location.href = '/stockflik-portal.html';
+}
+
+async function logout(){
+  await apiFetch('/api/auth/logout', { method:'POST' });
+  clearToken();
+  syncNavAuth();
+  toast('Signed out.','👋');
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Modal helpers — login + signup + existing subscribe
+// ─────────────────────────────────────────────────────────────────────────
+function openLogin(){
+  document.getElementById('loginModal').classList.add('open');
+  setTimeout(()=>document.getElementById('liIdent').focus(),50);
+}
+function closeLogin(){ document.getElementById('loginModal').classList.remove('open'); document.getElementById('liMsg').textContent=''; resetPasswordRecovery(); }
+function resetPasswordRecovery(){
+  ['recoveryPhoneStep','recoverySuccessStep'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('recoveryOtpStep').style.display='none';
+  document.getElementById('passwordRecovery').style.display='none';
+  document.getElementById('loginForm').style.display='block';
+  ['recoveryPhone','recoveryOtp','recoveryNewPassword','recoveryConfirmPassword'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('recoveryMsg').textContent='';
+}
+function openPasswordRecovery(){
+  document.getElementById('loginForm').style.display='none';
+  document.getElementById('passwordRecovery').style.display='block';
+  document.getElementById('recoveryPhoneStep').style.display='block';
+  document.getElementById('recoveryOtpStep').style.display='none';
+  document.getElementById('recoverySuccessStep').style.display='none';
+  document.getElementById('recoveryMsg').textContent='';
+  document.getElementById('recoveryPhone').focus();
+}
+function returnToPasswordLogin(){ resetPasswordRecovery(); }
+async function requestPasswordResetOtp(){
+  const raw=document.getElementById('recoveryPhone').value.trim().replace(/\D/g,'');
+  const msg=document.getElementById('recoveryMsg');
+  const btn=document.getElementById('recoveryRequestBtn');
+  msg.style.color='var(--red)'; msg.textContent='';
+  if(!/^[6-9]\d{9}$/.test(raw)){msg.textContent='Enter a valid 10-digit Indian mobile number.';return;}
+  btn.disabled=true; btn.textContent='Requesting…';
+  const {ok,status}=await apiFetch('/api/auth/password-reset/request-otp',{method:'POST',auth:false,body:{phone:'+91'+raw}});
+  btn.disabled=false; btn.textContent='Send OTP';
+  if(status===429){msg.textContent='Too many attempts. Please wait before requesting another code.';return;}
+  if(!ok){msg.textContent='We could not process the request. Please try again.';return;}
+  document.getElementById('recoveryPhoneStep').style.display='none';
+  document.getElementById('recoveryOtpStep').style.display='block';
+  msg.style.color='var(--t2)'; msg.textContent='If an account exists for this number, an OTP will be sent.';
+  document.getElementById('recoveryOtp').focus();
+}
+async function verifyPasswordResetOtp(){
+  const phone=document.getElementById('recoveryPhone').value.trim().replace(/\D/g,'');
+  const otp=document.getElementById('recoveryOtp').value.trim();
+  const password=document.getElementById('recoveryNewPassword').value;
+  const confirmation=document.getElementById('recoveryConfirmPassword').value;
+  const msg=document.getElementById('recoveryMsg');
+  const btn=document.getElementById('recoveryVerifyBtn');
+  msg.style.color='var(--red)'; msg.textContent='';
+  if(password!==confirmation){msg.textContent='Passwords do not match.';return;}
+  if(password.length<8||password.length>128||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password)){msg.textContent='Use 8–128 characters with at least one letter and one number.';return;}
+  if(!/^[6-9]\d{9}$/.test(phone)||!/^[0-9]{4,8}$/.test(otp)){msg.textContent='Enter the OTP sent to your mobile number.';return;}
+  btn.disabled=true; btn.textContent='Submitting…';
+  const {ok,status}=await apiFetch('/api/auth/password-reset/verify-otp',{method:'POST',auth:false,body:{phone:'+91'+phone,otp,new_password:password}});
+  btn.disabled=false; btn.textContent='Reset password';
+  if(status===429){msg.textContent='Too many attempts. Please wait before trying again.';return;}
+  if(!ok){msg.textContent='We could not process the verification. Please try again.';return;}
+  ['recoveryOtp','recoveryNewPassword','recoveryConfirmPassword'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('recoveryOtpStep').style.display='none';
+  document.getElementById('recoverySuccessStep').style.display='block';
+  msg.textContent='';
+}
+document.getElementById('forgotPasswordLink').addEventListener('click',e=>{e.preventDefault();openPasswordRecovery();});
+document.getElementById('recoveryBackLink').addEventListener('click',e=>{e.preventDefault();resetPasswordRecovery();});
+function openSignup(){
+  resetSignup();
+  document.getElementById('signupModal').classList.add('open');
+  setTimeout(()=>document.getElementById('suPhone').focus(),50);
+}
+let signupResendTimer = null;
+let signupPhoneForOtp = '';
+function resetSignup(){
+  if (signupResendTimer) clearInterval(signupResendTimer);
+  signupResendTimer = null; signupPhoneForOtp = '';
+  document.getElementById('signupForm').style.display='block';
+  document.getElementById('signupOtpStep').style.display='none';
+  document.getElementById('signupChoice').style.display='none';
+  document.getElementById('signupPortalLink').style.display='none';
+    document.getElementById('signupChoiceTitle').textContent='Account created successfully!';
+    document.getElementById('signupChoiceMessage').textContent='Activating your free access';
+    document.getElementById('retryFreeActivationBtn').style.display='none';
+  ['suPhone','suEmail','suName','suPass','suPass2'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('suOtp').value='';
+  document.getElementById('suOtpMsg').textContent='';
+  document.getElementById('suMsg').textContent='';
+  const resend=document.getElementById('suResendBtn'); resend.disabled=true; resend.textContent='Resend OTP in 60s';
+}
+function startSignupResendCountdown(seconds){
+  if(signupResendTimer) clearInterval(signupResendTimer);
+  let remaining=seconds, btn=document.getElementById('suResendBtn');
+  btn.disabled=remaining>0; btn.textContent=remaining?`Resend OTP in ${remaining}s`:'Resend OTP';
+  signupResendTimer=setInterval(()=>{remaining=Math.max(0,remaining-1);btn.disabled=remaining>0;btn.textContent=remaining?`Resend OTP in ${remaining}s`:'Resend OTP';if(!remaining){clearInterval(signupResendTimer);signupResendTimer=null;}},1000);
+}
+function closeSignup(){
+  document.getElementById('signupModal').classList.remove('open');
+  resetSignup();
+}
+document.getElementById('loginModal').addEventListener('click',e=>{ if(e.target.id==='loginModal')closeLogin(); });
+document.getElementById('signupModal').addEventListener('click',e=>{ if(e.target.id==='signupModal')closeSignup(); });
+
+// MODAL (existing free-tier subscribe modal — kept for backwards compat)
 function openMo(){document.getElementById('modal').classList.add('open');document.getElementById('moForm').style.display='block';document.getElementById('moSuccess').classList.remove('show');}
 function closeMo(){document.getElementById('modal').classList.remove('open');}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeMo();});
-async function submitSub() {
-  const rawPhone = document.getElementById('phoneInput').value.replace(/\s/g, '');
-  const name = document.getElementById('nameInput')?.value || '';
 
-  // Accept either 10 digit starting with 6-9, or +91 format
-  let phone = rawPhone;
-  if (/^[6-9]\d{9}$/.test(rawPhone)) {
-    phone = '+91' + rawPhone;
-  } else if (/^\+91[6-9]\d{9}$/.test(rawPhone)) {
-    phone = rawPhone;
+// ─────────────────────────────────────────────────────────────────────────
+// Signup + Login submit handlers
+// ─────────────────────────────────────────────────────────────────────────
+function setMsg(id, text, color){
+  const el = document.getElementById(id); if(!el) return;
+  el.textContent = text||'';
+  el.style.color = color || 'var(--red)';
+}
+
+async function submitSignup(){
+  const raw=document.getElementById('suPhone').value.replace(/\s/g,'');
+  const email=document.getElementById('suEmail').value.trim();
+  const name=document.getElementById('suName').value.trim();
+  const password=document.getElementById('suPass').value;
+  const confirm=document.getElementById('suPass2').value;
+  if(!/^[6-9]\d{9}$/.test(raw)){setMsg('suMsg','Enter a 10-digit mobile starting with 6-9');return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setMsg('suMsg','Enter a valid email');return;}
+  if(!name||name.length>80){setMsg('suMsg','Enter your name (up to 80 characters)');return;}
+  if(password.length<8||!/[A-Za-z]/.test(password)||!/\d/.test(password)){setMsg('suMsg','Password needs at least 8 characters, 1 letter and 1 number');return;}
+  if(password!==confirm){setMsg('suMsg','Passwords do not match');return;}
+
+  const btn=document.getElementById('suSubmit'), original=btn.textContent;
+  if(btn.disabled)return;
+  btn.disabled=true; btn.textContent='Sending OTP…';
+  try {
+    const {ok,data,status}=await apiFetch('/api/auth/request-otp',{method:'POST',auth:false,body:{phone:'+91'+raw,email,name,password,confirm_password:confirm}});
+    if(!ok||!data.success){setMsg('suMsg',data.error||'Could not send OTP. Check your connection and try again.');return;}
+    signupPhoneForOtp='+91'+raw;
+    document.getElementById('signupForm').style.display='none';
+    document.getElementById('signupOtpStep').style.display='block';
+    setMsg('suOtpMsg',data.staging_only===true
+      ? `STAGING ONLY — Test OTP: ${data.test_otp}. No SMS was sent. Expires in 5 minutes.`
+      : 'OTP sent. It expires in 5 minutes.','var(--t2)');
+    startSignupResendCountdown(60); document.getElementById('suOtp').focus();
+  } catch(err) {
+    setMsg('suMsg','Could not send OTP. Check your connection and try again.');
+  } finally {
+    btn.disabled=false; btn.textContent=original;
+  }
+}
+async function verifySignupOtp(){
+  const otp=document.getElementById('suOtp').value.trim();
+  if(!/^\d{4,8}$/.test(otp)){setMsg('suOtpMsg','Enter the OTP from your SMS');return;}
+  const btn=document.getElementById('suVerifyBtn'); if(btn.disabled)return;
+  const original=btn.textContent; btn.disabled=true; btn.textContent='Verifying…';
+  let verified=false;
+  try {
+    const {ok,data}=await apiFetch('/api/auth/verify-otp',{method:'POST',auth:false,body:{phone:signupPhoneForOtp,otp}});
+    if(!ok||!data.success){setMsg('suOtpMsg',data.error||'Could not verify OTP. Please try again.');return;}
+    setToken(data.token,data.subscriber?.name||''); syncNavAuth();
+    if(signupResendTimer)clearInterval(signupResendTimer);
+    document.getElementById('signupOtpStep').style.display='none';
+    document.getElementById('signupChoice').style.display='block';
+    verified=true;
+  } catch(err) {
+    setMsg('suOtpMsg','Could not verify OTP. Check your connection and try again.');
+  } finally {
+    btn.disabled=false; btn.textContent=original;
+  }
+  if(verified){
+    try { await subscribeFreeTier({ signupFlow: true }); }
+    catch(err) { showFreeActivationFailure('We could not activate free access. Your account is saved; retry when you are online.'); }
+  }
+}
+async function resendSignupOtp(){
+  const btn=document.getElementById('suResendBtn'); if(btn.disabled||!signupPhoneForOtp)return;
+  const original=btn.textContent; btn.disabled=true; btn.textContent='Sending OTP…';
+  try {
+    const {ok,data,status}=await apiFetch('/api/auth/request-otp',{method:'POST',auth:false,body:{
+      phone:signupPhoneForOtp,email:document.getElementById('suEmail').value.trim(),
+      name:document.getElementById('suName').value.trim(),password:document.getElementById('suPass').value,
+      confirm_password:document.getElementById('suPass2').value
+    }});
+    if(!ok||!data.success){
+      const retry=Number(data.retry_after_seconds)||(data.error&&/hour/i.test(data.error)?3600:60);
+      setMsg('suOtpMsg',data.error||(status===429?'Please wait before requesting another OTP.':'Could not resend OTP. Check your connection.'));
+      if(status===429)startSignupResendCountdown(retry);
+      return;
+    }
+    setMsg('suOtpMsg',data.staging_only===true
+      ? `STAGING ONLY — Test OTP: ${data.test_otp}. No SMS was sent.`
+      : 'A new OTP was sent.','var(--t2)'); startSignupResendCountdown(60);
+  } catch(err) {
+    setMsg('suOtpMsg','Could not resend OTP. Check your connection and try again.');
+  } finally {
+    if(!signupResendTimer){btn.disabled=false;btn.textContent='Resend OTP';}
+  }
+}
+function showSignupChoice() {
+  const form = document.getElementById('signupForm');
+  const choice = document.getElementById('signupChoice');
+  if (form) form.style.display = 'none';
+  if (choice) choice.style.display = 'block';
+}
+
+function showFreeActivationFailure(message) {
+  document.getElementById('signupChoiceTitle').textContent='Account created, but free access was not activated';
+  document.getElementById('signupChoiceMessage').textContent=message || 'Please retry free access activation.';
+  document.getElementById('retryFreeActivationBtn').style.display='block';
+  document.getElementById('signupChoice').style.display='block';
+  toast(message || 'Free access activation failed. Please retry.','❌');
+}
+
+async function retryFreeActivation() {
+  const btn=document.getElementById('retryFreeActivationBtn');
+  if(btn.disabled)return;
+  btn.disabled=true; btn.textContent='Retrying...';
+  try { await subscribeFreeTier({ signupFlow: true }); }
+  catch(err) { showFreeActivationFailure('We could not activate free access. Your session is saved; please retry.'); }
+  finally { btn.disabled=false; btn.textContent='Retry free access activation'; }
+}
+
+async function subscribeFreeTier({ signupFlow = false } = {}) {
+  const { ok, data: meData } = await apiFetch('/api/auth/me');
+  if (!ok || !meData.success) {
+    if (signupFlow) {
+      showFreeActivationFailure('Your account was created, but we could not confirm your session. Your saved session was kept; please retry.');
+    } else {
+      toast('Please sign in first.', '❌');
+      openLogin();
+    }
+    return false;
+  }
+
+  const sub = meData.subscriber;
+
+  const { ok: subOk, data } = await apiFetch('/api/subscribe', {
+    method: 'POST',
+    body: {
+      phone: sub.phone,
+      name: sub.name || '',
+      email: sub.email || ''
+    }
+  });
+
+  if (subOk && data.success) {
+    if (signupFlow) {
+      document.getElementById('signupChoiceTitle').textContent='Free access is active!';
+      document.getElementById('signupChoiceMessage').textContent='Your account is ready. Next, open your account portal, connect Telegram and explicitly enable weekday briefings.';
+      document.getElementById('retryFreeActivationBtn').style.display='none';
+      document.getElementById('signupPortalLink').style.display='block';
+      return true;
+    }
+
+    // Show success in modal
+    document.getElementById('moForm').style.display = 'none';
+    document.getElementById('moSuccess').classList.add('show');
+    document.getElementById('modal').classList.add('open');
+
+    toast('Free access is active. Connect Telegram in your account portal to continue.', '✅');
+    return true;
   } else {
-    toast('Please enter a valid 10-digit Indian mobile number', '❌');
+    const errMsg = data?.error || 'Could not complete signup. Please try again.';
+    if (signupFlow) {
+      showFreeActivationFailure(errMsg);
+    } else if (errMsg.includes('already')) {
+      window.location.href='/stockflik-portal.html';
+    } else {
+      toast(errMsg, '❌');
+    }
+    return false;
+  }
+}
+
+async function submitLogin(){
+  const raw = document.getElementById('liIdent').value.trim();
+  const pass = document.getElementById('liPass').value;
+  if (!raw)  { setMsg('liMsg','Enter phone or email'); return; }
+  if (!pass) { setMsg('liMsg','Enter your password'); return; }
+
+  const btn = document.getElementById('liSubmit');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  setMsg('liMsg','','var(--t2)');
+
+  const { ok, data } = await apiFetch('/api/auth/login', {
+    method: 'POST', auth: false,
+    body: { identifier: raw, password: pass },
+  });
+
+  btn.disabled = false; btn.textContent = 'Sign in →';
+
+  if (!ok || !data.success) {
+    setMsg('liMsg', data.error || 'Invalid credentials');
     return;
   }
 
-  const btn = document.querySelector('#modal button[onclick*="submitSub"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Subscribing...'; }
+  setToken(data.token, data.subscriber?.name || '');
+  syncNavAuth();
+  closeLogin();
+  toast(`Welcome back${data.subscriber?.name?', '+data.subscriber.name.split(' ')[0]:''} 👋`,'✅');
+}
+
+// Enter-to-submit on auth forms
+['suPhone','suEmail','suName','suPass','suPass2'].forEach(id=>{
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') submitSignup(); });
+});
+['liIdent','liPass'].forEach(id=>{
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') submitLogin(); });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Start Free Trial flow — single entrypoint for every CTA.
+// Razorpay checkout is available for the published monthly and annual plans. The free account remains available.
+// (openTrialCheckout, upgradeToAnnual) is preserved but no longer called.
+// To re-enable payment later: route this back to openTrialCheckout(...).
+// ─────────────────────────────────────────────────────────────────────────
+async function startFreeTrial(planType) {
+  // Free account signup is separate from the paid subscription checkout.
+  // Razorpay code is preserved but not called
+
+  // Not logged in → show signup/apply form
+  if (!getToken()) {
+    openSignup();
+    return;
+  }
+
+  // Already logged in → check status
+  const { ok, data } = await apiFetch('/api/auth/me');
+  if (!ok || !data.success) {
+    clearToken();
+    syncNavAuth();
+    toast('Session expired — please sign in again.', '⚠️');
+    openLogin();
+    return;
+  }
+
+  const status = data.subscriber.status;
+
+  // Already subscribed in some form
+  if (status === 'paid' || status === 'trial') {
+    window.location.href='/stockflik-portal.html';
+    return;
+  }
+
+  if (status === 'free') {
+    window.location.href='/stockflik-portal.html';
+    return;
+  }
+
+  if (status === 'paused') {
+    toast('Your access is currently paused. Contact support to restore it.', '⚠️');
+    return;
+  }
+
+  // Only newly verified accounts can activate free access.
+  await subscribeFreeTier();
+}
+
+async function openTrialCheckout(planType, subscriber){
+  if (typeof Razorpay === 'undefined') {
+    toast('Payment SDK failed to load. Refresh and try again.','❌');
+    return;
+  }
+  // Resolve identity and checkout prefill from the authenticated session.
+  const me = await apiFetch('/api/auth/me');
+  if (!me.ok || !me.data.success) { toast('Please sign in again.','❌'); openLogin(); return; }
+  const sub = me.data.subscriber;
+
+  toast('Setting up payment…','⬡');
+
+  const { ok, data } = await apiFetch('/api/payment/create-subscription', {
+    method: 'POST',
+    body: { plan_type: planType||'annual' },
+  });
+  if (!ok || !data.success) {
+    toast(data.error || 'Could not start checkout.','❌');
+    return;
+  }
+
+  const rzp = new Razorpay({
+    key:             data.key_id,
+    subscription_id: data.subscription_id,
+    name:            'Stockflik',
+    description:     (planType==='monthly'?'Monthly plan · ₹149/mo':'Annual plan · ₹1,200/yr') + ' · 10-day free trial',
+    theme:           { color: '#E8A830' },
+    prefill:         {
+      name:    sub.name  || '',
+      email:   sub.email || '',
+      contact: (sub.phone||'').replace('+91','')
+    },
+    handler: async function(response){
+      const v = await apiFetch('/api/payment/verify-subscription', {
+        method: 'POST',
+        body: {
+          razorpay_payment_id:      response.razorpay_payment_id,
+          razorpay_subscription_id: response.razorpay_subscription_id,
+          razorpay_signature:       response.razorpay_signature,
+        },
+      });
+      if (v.ok && v.data.success) {
+        toast('Free trial started — daily brief from tomorrow 🎉','✅');
+      } else {
+        toast('Payment received — confirming activation shortly.','✅');
+      }
+    },
+    modal: { ondismiss: function(){ toast('Checkout closed. You can start the trial anytime.','⬡'); } },
+  });
+  rzp.on('payment.failed', function(resp){
+    toast(resp.error?.description || 'Payment failed.','❌');
+  });
+  rzp.open();
+}
+
+// Boot: reflect current auth state in the nav
+syncNavAuth();
+function submitSub() {
+  closeMo();
+  openSignup();
+}
+
+// RAZORPAY UPGRADE
+async function upgradeToAnnual() {
+  const btn = document.querySelector('#moSuccess button[onclick*="upgradeToAnnual"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Opening checkout...'; }
 
   try {
-    const res = await fetch('http://localhost:3000/api/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, name })
-    });
-    const data = await res.json();
-
-    if (data.success) {
-      document.getElementById('moForm').style.display = 'none';
-      document.getElementById('moSuccess').classList.add('show');
-      toast('Subscribed! First brief arrives tomorrow at 8:15 AM 🎉', '✅');
-    } else if (data.error === 'already_subscribed' || data.error?.includes('already')) {
-      toast('This number is already subscribed. Expect your brief tomorrow at 8:15 AM!', '✅');
-      document.getElementById('moForm').style.display = 'none';
-      document.getElementById('moSuccess').classList.add('show');
-    } else {
-      toast(data.error || 'Something went wrong. Please try again.', '❌');
+    const me = await apiFetch('/api/auth/me');
+    if (!me.ok || !me.data.success) {
+      toast('Please sign in to upgrade.', '❌');
+      openLogin();
+      if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+      return;
     }
-  } catch(err) {
+    const phone = me.data.subscriber.phone;
+    const { ok, data } = await apiFetch('/api/payment/subscription', {
+      method: 'POST', body: {},
+    });
+
+    if (!ok || !data.subscription_id) {
+      toast(data.error || 'Could not start checkout. Please try again.', '❌');
+      if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+      return;
+    }
+
+    const rzp = new Razorpay({
+      key: data.key_id,
+      subscription_id: data.subscription_id,
+      name: 'Stockflik',
+      description: 'Annual Subscription — Daily Market Briefs',
+      prefill: { contact: phone },
+      theme: { color: '#caa766' },
+      handler: async function(response) {
+        try {
+          const v = await apiFetch('/api/payment/verify', {
+            method: 'POST',
+            body: {
+              razorpay_payment_id:      response.razorpay_payment_id,
+              razorpay_subscription_id: response.razorpay_subscription_id,
+              razorpay_signature:       response.razorpay_signature,
+            }
+          });
+          if (v.data.success) {
+            toast('Premium activated. Manage Telegram delivery in your account portal.', '?');
+          } else {
+            toast('Payment received — confirming activation shortly.', '✅');
+          }
+        } catch (err) {
+          toast('Payment received — confirming activation shortly.', '✅');
+        }
+      },
+      modal: {
+        ondismiss: function() {
+          if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+        }
+      }
+    });
+
+    rzp.on('payment.failed', function(response) {
+      toast(response.error?.description || 'Payment failed. Please try again.', '❌');
+      if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
+    });
+
+    rzp.open();
+  } catch (err) {
     toast('Connection error. Please check your network and try again.', '❌');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Subscribe Free'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Upgrade to Annual — ₹1,200 →'; }
   }
 }
 
