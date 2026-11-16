@@ -13,8 +13,7 @@ const {
   logRequest,
   getSubscriberByReferralCode,
   setSubscriberReferralCode,
-  setSubscriberReferredBy,
-  applyReferralBonus,
+  applySubscriberReferral,
   markSequenceSent,
   createSession,
   getSessionByToken,
@@ -770,42 +769,30 @@ referralRouter.get('/:code', async (req, res) => {
   }
 });
 
-referralRouter.post('/apply', async (req, res) => {
+referralRouter.post('/apply', requireAuth, async (req, res) => {
   try {
-    const { phone, referral_code } = req.body || {};
-
-    const normPhone = normalizePhone(phone);
-    if (!normPhone) {
-      return res.status(400).json({ success: false, error: 'Invalid phone' });
-    }
+    const { referral_code } = req.body || {};
     if (!referral_code || typeof referral_code !== 'string') {
       return res.status(400).json({ success: false, error: 'referral_code required' });
     }
 
     const code = referral_code.toUpperCase().trim();
-    const subscriber = await getSubscriberByPhone(normPhone);
-    if (!subscriber || subscriber.status === 'deleted') {
-      return res.status(404).json({ success: false, error: 'Subscriber not found' });
+    if (!/^[A-Z0-9]{4,16}$/.test(code)) {
+      return res.status(400).json({ success: false, error: 'Invalid referral code' });
     }
 
-    const referrer = await getSubscriberByReferralCode(code);
-    if (!referrer) {
+    const result = await applySubscriberReferral(req.subscriber.id, code);
+    if (result.status === 'invalid_code' || result.status === 'ineligible_referrer' || result.status === 'subscriber_not_found') {
       return res.status(404).json({ success: false, error: 'Invalid referral code' });
     }
-    if (referrer.id === subscriber.id) {
+    if (result.status === 'self_referral') {
       return res.status(400).json({ success: false, error: 'Cannot refer yourself' });
     }
-    if (subscriber.referred_by) {
-      return res.status(409).json({
-        success: false,
-        error:   'Referral already applied to this account',
-      });
+    if (result.status === 'already_applied') {
+      return res.status(409).json({ success: false, error: 'Referral already applied to this account' });
     }
-
-    await setSubscriberReferredBy(subscriber.id, code);
-    const bonus = await applyReferralBonus(referrer.id);
-    if (!bonus.success) {
-      return res.status(500).json({ success: false, error: 'Could not apply bonus' });
+    if (!result.success) {
+      return res.status(500).json({ success: false, error: 'Could not apply referral' });
     }
 
     return res.json({
