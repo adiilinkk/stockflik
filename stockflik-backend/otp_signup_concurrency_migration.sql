@@ -1,6 +1,29 @@
 -- Required by routes/auth.js OTP request reservation and verification claims.
 -- Review and apply manually in Supabase before deploying application code.
 
+-- supabase_schema.sql predates the authenticated signup flow. Provision its
+-- pending-signup table here so this migration can be run on a production base
+-- schema as well as on staging_setup.sql without depending on the latter.
+create table if not exists public.pending_signups (
+  phone text primary key,
+  email text not null,
+  name text not null,
+  password_hash text not null,
+  otp_session_id text not null,
+  otp_expires_at timestamptz not null,
+  otp_requests_count integer not null default 0 check (otp_requests_count between 0 and 3),
+  last_otp_sent_at timestamptz not null,
+  otp_verify_attempts integer not null default 0 check (otp_verify_attempts between 0 and 5),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  verify_claim_id uuid,
+  verify_claimed_at timestamptz,
+  constraint pending_signups_claim_pair
+    check ((verify_claim_id is null) = (verify_claimed_at is null))
+);
+create unique index if not exists pending_signups_email_unique
+  on public.pending_signups (lower(email));
+
 alter table public.pending_signups
   add column if not exists verify_claim_id uuid,
   add column if not exists verify_claimed_at timestamptz;
@@ -24,6 +47,9 @@ alter table public.otp_signup_rate_limits
 
 revoke all on public.otp_signup_rate_limits from public, anon, authenticated;
 grant all on public.otp_signup_rate_limits to service_role;
+alter table public.pending_signups enable row level security;
+revoke all on public.pending_signups from public, anon, authenticated;
+grant all on public.pending_signups to service_role;
 
 create or replace function public.reserve_signup_otp_request(p_phone text, p_lock_id uuid)
 returns table(allowed boolean, reason text, request_count integer, retry_after_seconds integer)
