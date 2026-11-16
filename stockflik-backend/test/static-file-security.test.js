@@ -22,8 +22,6 @@ const publicPages = [
   ['/stockflik-legal', 'stockflik-legal.html'],
   ['/stockflik-stats.html', 'stockflik-stats.html'],
   ['/stockflik-stats', 'stockflik-stats.html'],
-  ['/lighthouse-admin.html', 'lighthouse-admin.html'],
-  ['/lighthouse-admin', 'lighthouse-admin.html'],
 ];
 
 let server;
@@ -55,7 +53,7 @@ test('serves every approved public page at HTML and extensionless URLs', async (
     const body = await response.text();
     assert.ok(body.length > 0, `${pathname} should return ${filename}`);
     if (pathname === '/') {
-      assert.match(body, /<title>Stockflik .*First 101 Members<\/title>/);
+      assert.match(body, /<title>Stockflik .*Indian Market Intelligence on Telegram<\/title>/);
     }
   }
 });
@@ -90,6 +88,8 @@ test('does not serve backend source, package files, test files, or migrations', 
     '/staging_setup.sql',
     '/telegram_delivery_migration.sql',
     '/package.json',
+    '/lighthouse-admin.html',
+    '/lighthouse-admin',
     '/test/',
     '/test/staging-safety.test.js',
     '/node_modules/',

@@ -249,9 +249,7 @@ insert into configs (key, value) values
   ('message_footer',     '— Stockflik 📈'),
   ('template_name',      'daily_market_brief'),
   ('gemini_prompt',      'You are a senior market analyst writing a WhatsApp pre-market brief for Indian retail investors — both beginners and experienced. Use the market data provided. Start with market mood: BULLISH/CAUTIOUS/BEARISH with one emoji and one sentence why. Then 4 sections: Global Cues (2-3 lines, what it means not just numbers), Nifty Outlook (likely open, key support, key resistance, what to watch), Sectors and Stocks to Watch (3 specific points with stock names and action guidance), One Thing to Avoid Today (one specific caution). End with: Key level to watch: Nifty [NUMBER]. Above = bullish. Below = stay cautious. Footer: Stockflik 📈. Rules: under 300 words, use WhatsApp bold with asterisks, never say buy or sell, sound like a knowledgeable warm friend, every section must use actual data provided.')
-on conflict (key) do update
-  set value      = excluded.value,
-      updated_at = now();
+on conflict (key) do nothing;
 
 -- ── Row Level Security ────────────────────────────────────────────────────────
 
@@ -265,9 +263,9 @@ alter table webhook_events     enable row level security;
 alter table request_logs       enable row level security;
 alter table sessions           enable row level security;
 
--- Allow all operations for now — tighten these policies before going to production.
--- The backend uses the service_role key which bypasses RLS entirely;
--- these policies cover any anon/authenticated client access.
+-- The backend uses the service_role key, which bypasses RLS. Keep client roles
+-- denied by default: do not install broad allow-all policies on account, payment,
+-- authentication, webhook, or configuration data.
 
 drop policy if exists "allow_all_subscribers"       on subscribers;
 drop policy if exists "allow_all_message_logs"      on message_logs;
@@ -278,30 +276,3 @@ drop policy if exists "allow_all_otps"              on otps;
 drop policy if exists "allow_all_webhook_events"    on webhook_events;
 drop policy if exists "allow_all_request_logs"      on request_logs;
 drop policy if exists "allow_all_sessions"          on sessions;
-
-create policy "allow_all_subscribers"
-  on subscribers for all using (true) with check (true);
-
-create policy "allow_all_message_logs"
-  on message_logs for all using (true) with check (true);
-
-create policy "allow_all_configs"
-  on configs for all using (true) with check (true);
-
-create policy "allow_all_whatsapp_webhooks"
-  on whatsapp_webhooks for all using (true) with check (true);
-
-create policy "allow_all_payments"
-  on payments for all using (true) with check (true);
-
-create policy "allow_all_otps"
-  on otps for all using (true) with check (true);
-
-create policy "allow_all_webhook_events"
-  on webhook_events for all using (true) with check (true);
-
-create policy "allow_all_request_logs"
-  on request_logs for all using (true) with check (true);
-
-create policy "allow_all_sessions"
-  on sessions for all using (true) with check (true);

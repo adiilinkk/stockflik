@@ -46,14 +46,12 @@ function createBrowserHarness(apiFetch) {
   const context = {
     document: { getElementById },
     localStorage,
+    window: { location: { href: '' } },
     toast: (message) => messages.push(message),
-    updateSpotCounters() {},
     openLogin() { messages.push('openLogin'); },
     getToken() { return localStorage.getItem('stockflik_token'); },
     clearToken() { localStorage.removeItem('stockflik_token'); },
     syncNavAuth() {},
-    signupWhatsAppConsentRequested: false,
-    signupWhatsAppConsentSaved: false,
     apiFetch: async (...args) => { apiCalls.push(args); return apiFetch(...args); },
     console,
   };
@@ -99,10 +97,11 @@ test('paid, trial, free, and paused subscribers do not get free activation calls
   }
 });
 
-test('signup consent is optional and is persisted only after successful OTP verification', async () => {
-  async function verifyWithConsent(consentRequested, verificationSucceeds) {
+test('OTP verification establishes the session and activates free access without enabling message consent', async () => {
+  async function verify(verificationSucceeds) {
     const elements = new Map();
     const calls = [];
+    const sessionEvents = [];
     const getElementById = (id) => {
       if (!elements.has(id)) elements.set(id, { value: '', textContent: '', disabled: false, style: {} });
       return elements.get(id);
@@ -110,12 +109,10 @@ test('signup consent is optional and is persisted only after successful OTP veri
     getElementById('suOtp').value = '123456';
     const context = {
       document: { getElementById },
-      signupWhatsAppConsentRequested: consentRequested,
-      signupWhatsAppConsentSaved: false,
       signupResendTimer: null,
       signupPhoneForOtp: '+919876543210',
-      setToken() {}, syncNavAuth() {}, setMsg() {}, clearInterval() {},
-      subscribeFreeTier: async () => { calls.push('/api/subscribe'); return true; },
+      setToken(token) { sessionEvents.push(['session-stored', token]); }, syncNavAuth() {}, setMsg() {}, clearInterval() {},
+      subscribeFreeTier: async () => { sessionEvents.push(['authenticated-flow-started']); calls.push('/api/subscribe'); return true; },
       showFreeActivationFailure() {},
       apiFetch: async (path) => {
         calls.push(path);
@@ -129,17 +126,25 @@ test('signup consent is optional and is persisted only after successful OTP veri
     };
     vm.runInNewContext(extractFunction('verifySignupOtp'), context);
     await context.verifySignupOtp();
-    return { calls, context };
+    return { calls, context, sessionEvents };
   }
 
-  const withoutConsent = await verifyWithConsent(false, true);
-  assert.deepEqual(withoutConsent.calls, ['/api/auth/verify-otp', '/api/subscribe']);
-  const withConsent = await verifyWithConsent(true, true);
-  assert.deepEqual(withConsent.calls, [
-    '/api/auth/verify-otp', '/api/subscribe/whatsapp/opt-in', '/api/subscribe',
-  ]);
-  const invalidOtp = await verifyWithConsent(true, false);
+  const verified = await verify(true);
+  assert.deepEqual(verified.calls, ['/api/auth/verify-otp', '/api/subscribe']);
+  assert.deepEqual(verified.sessionEvents, [['session-stored', 'test-token'], ['authenticated-flow-started']]);
+  assert.equal(verified.context.signupWhatsAppConsentRequested, undefined);
+  const invalidOtp = await verify(false);
   assert.deepEqual(invalidOtp.calls, ['/api/auth/verify-otp']);
+});
+
+test('successful free activation directs the new authenticated subscriber to Telegram setup', async () => {
+  const harness = createBrowserHarness(async (path) => path === '/api/auth/me'
+    ? { ok: true, data: { success: true, subscriber: { phone: '+919876543210' } } }
+    : { ok: true, data: { success: true } });
+  await harness.context.subscribeFreeTier({ signupFlow: true });
+  assert.match(harness.elements.get('signupChoiceMessage').textContent, /connect Telegram and explicitly enable/i);
+  assert.equal(harness.elements.get('signupPortalLink').style.display, 'block');
+  assert.equal(harness.apiCalls.some(([path]) => path.includes('whatsapp')), false);
 });
 
 test('existing password login request and session storage remain unchanged', async () => {
@@ -170,4 +175,66 @@ test('existing password login request and session storage remain unchanged', asy
   assert.equal(calls[0][1].auth, false);
   assert.equal(calls[0][1].body.identifier, '+919876543210');
   assert.deepEqual(storedTokens[0], ['login-session', 'Test User']);
+});
+
+test('public checkout uses the OTP/login session and never sends client identity as account proof', async () => {
+  const calls = [];
+  let checkoutOptions;
+  class RazorpayMock {
+    constructor(options) { checkoutOptions = options; }
+    on() {}
+    open() {}
+  }
+  const context = {
+    Razorpay: RazorpayMock,
+    toast() {},
+    openLogin() {},
+    apiFetch: async (path, options) => {
+      calls.push([path, options]);
+      if (path === '/api/auth/me') {
+        return { ok: true, data: { success: true, subscriber: { phone: '+919876543210', name: 'Session User' } } };
+      }
+      if (path === '/api/payment/create-subscription') {
+        return { ok: true, data: { success: true, subscription_id: 'sub_frontend_test', key_id: 'test_key' } };
+      }
+      return { ok: true, data: { success: true } };
+    },
+  };
+  vm.runInNewContext(extractFunction('openTrialCheckout'), context);
+  await context.openTrialCheckout('annual', { phone: '+919876543299', name: 'Untrusted caller' });
+
+  assert.deepEqual(calls.map(([path]) => path), ['/api/auth/me', '/api/payment/create-subscription']);
+  assert.equal(calls[1][1].auth, undefined, 'default API helper attaches the stored session');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1][1].body)), { plan_type: 'annual' });
+  assert.equal(checkoutOptions.prefill.contact, '9876543210', 'prefill comes from session account data');
+
+  await checkoutOptions.handler({
+    razorpay_payment_id: 'pay_frontend_test',
+    razorpay_subscription_id: 'sub_frontend_test',
+    razorpay_signature: 'signature',
+  });
+  assert.equal(calls[2][0], '/api/payment/verify-subscription');
+  assert.equal(calls[2][1].auth, undefined, 'verification also uses the stored session');
+  assert.equal(Object.hasOwn(calls[2][1].body, 'phone'), false);
+});
+
+test('portal and legacy public checkout callers no longer suppress session authentication', () => {
+  const portal = require('node:fs').readFileSync(require.resolve('../stockflik-portal.html'), 'utf8');
+  const checkoutBlocks = [
+    portal.match(/api\('\/api\/payment\/create-subscription',[\s\S]{0,180}/)?.[0],
+    portal.match(/api\('\/api\/payment\/verify-subscription',[\s\S]{0,260}/)?.[0],
+    html.match(/apiFetch\('\/api\/payment\/create-subscription',[\s\S]{0,180}/)?.[0],
+    html.match(/apiFetch\('\/api\/payment\/verify-subscription',[\s\S]{0,240}/)?.[0],
+    html.match(/apiFetch\('\/api\/payment\/subscription',[\s\S]{0,120}/)?.[0],
+  ];
+  for (const block of checkoutBlocks) {
+    assert.ok(block, 'payment caller is present');
+    assert.doesNotMatch(block, /skipAuth\s*:\s*true|auth\s*:\s*false/);
+  }
+  assert.match(portal, /if \(token && !opts\.skipAuth\) headers\['Authorization'\] = token;/);
+  assert.match(html, /opts\.auth!==false\?authHeaders\(\):\{\}/);
+  const legacyUpgrade = extractFunction('upgradeToAnnual');
+  assert.match(legacyUpgrade, /apiFetch\('\/api\/auth\/me'/);
+  assert.match(legacyUpgrade, /apiFetch\('\/api\/payment\/subscription'/);
+  assert.doesNotMatch(legacyUpgrade, /fetch\('http:\/\/localhost:3000/);
 });

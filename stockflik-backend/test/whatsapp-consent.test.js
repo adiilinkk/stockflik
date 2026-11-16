@@ -8,6 +8,7 @@ const vm = require('node:vm');
 
 const db = require('../services/db');
 const whatsapp = require('../services/whatsapp');
+const telegram = require('../services/telegram');
 const marketData = require('../services/marketData');
 const gemini = require('../services/gemini');
 const migration = fs.readFileSync(path.join(__dirname, '..', 'whatsapp_consent_migration.sql'), 'utf8');
@@ -29,6 +30,7 @@ const originalAdminModule = require.cache[adminPath];
 const originalRazorpayModule = require.cache[razorpayPath];
 const originalDb = { ...db };
 const originalWhatsApp = { ...whatsapp };
+const originalTelegram = { ...telegram };
 const originalMarketData = { ...marketData };
 const originalGemini = { ...gemini };
 const originalEnv = { ...process.env };
@@ -304,7 +306,7 @@ test('WhatsApp consent, inbound keywords and morning eligibility are enforced', 
   }
 });
 
-test('morning summary sends individually only to eligible recipients and survives recipient errors', async () => {
+test('morning Telegram briefing sends individually only to opted-in eligible recipients and survives recipient errors', async () => {
   const now = new Date();
   const rows = [
     { id: 'free', phone: '+919876543201', status: 'free', summary_count: 0 },
@@ -318,33 +320,33 @@ test('morning summary sends individually only to eligible recipients and survive
     { id: 'no-consent', phone: '+919876543206', status: 'free' },
     { id: 'opted-out', phone: '+919876543207', status: 'free' },
   ];
-  const consentRows = rows.filter((row) => !['no-consent', 'bad-phone', 'paused', 'expired-trial'].includes(row.id))
-    .map((row) => ({
-      subscriber_id: row.id, consent_status: row.id === 'opted-out' ? 'opted_out' : 'opted_in',
-      consent_source: 'test', consent_at: new Date().toISOString(), opt_out_at: null,
-    }));
-  const sentPhones = [];
   const logs = [];
+  const sentSubscriberIds = [];
+  let deliveryId = 0;
   Object.assign(db, {
     getConfig: async () => ({ free_summary_count: '10', template_name: 'daily_market_brief' }),
     getAllActiveSubscribers: async () => rows,
-    getWhatsAppConsentsForSubscribers: async () => consentRows,
-    updateSubscriberSent: async () => ({ success: true }),
-    updateSubscriberStatus: async () => ({ success: true }),
-    logMessage: async (...args) => { logs.push(args); return { success: true }; },
+    getTelegramRecipients: async () => rows.map((row) => ({
+      subscriber_id: row.id, connected: true,
+      briefing_enabled: !['paused', 'expired-trial', 'bad-phone', 'no-consent', 'opted-out'].includes(row.id),
+    })),
+    reserveTelegramDelivery: async () => ({ id: ++deliveryId, leaseToken: `lease-${deliveryId}`, attemptNumber: 1 }),
+    completeTelegramSummaryDelivery: async (...args) => { logs.push(['sent', ...args]); return true; },
+    finishTelegramDelivery: async (...args) => { logs.push(['failed', ...args]); return true; },
+    renewTelegramDeliveryLease: async () => true,
+    logTelegramDelivery: async (...args) => { logs.push(['failed', ...args]); return true; },
   });
   Object.assign(marketData, { fetchMarketData: async () => ({ nifty: { spot: 25000 } }) });
   Object.assign(gemini, {
     generateMarketSummary: async () => 'Premium brief',
     generateFreeMessage: async () => 'Free brief',
   });
-  Object.assign(whatsapp, {
-    sendTemplateMessage: async (to) => {
-      sentPhones.push(to);
-      if (to === '+919876543208') throw new Error('mock recipient failure');
-      return { success: true, messageId: `wamid-${to}` };
+  Object.assign(telegram, {
+    sendToSubscriber: async (subscriberId) => {
+      sentSubscriberIds.push(subscriberId);
+      if (subscriberId === 'throwing') throw new Error('mock recipient failure');
+      return { success: true, messageIds: [`telegram-${subscriberId}`] };
     },
-    sleep: async () => {},
   });
   delete require.cache[summaryPath];
 
@@ -355,16 +357,16 @@ test('morning summary sends individually only to eligible recipients and survive
     assert.equal(result.sent, 4);
     assert.equal(result.failed, 1);
     assert.equal(result.skipped, 5);
-    assert.deepEqual(sentPhones.sort(), [
-      '+919876543201', '+919876543202', '+919876543203', '+919876543208', '+919876543209',
+    assert.deepEqual(sentSubscriberIds.sort(), [
+      'free', 'paid', 'trial', 'throwing', 'paid-after-error',
     ].sort());
-    assert.equal(logs.filter((entry) => entry[3] === 'failed').length, 1);
+    assert.equal(logs.filter((entry) => entry[0] === 'failed').length, 1);
     assert.equal(result.total, rows.length);
   } finally {
     Object.assign(db, originalDb);
     Object.assign(marketData, originalMarketData);
     Object.assign(gemini, originalGemini);
-    Object.assign(whatsapp, originalWhatsApp);
+    Object.assign(telegram, originalTelegram);
     if (originalSummaryModule) require.cache[summaryPath] = originalSummaryModule;
     else delete require.cache[summaryPath];
   }
@@ -507,20 +509,14 @@ test('shared text sender suppresses opted-out and missing subscribers before pro
   }
 });
 
-test('signup consent is optional, recorded only after OTP success, and existing login remains present', () => {
-  const checkboxTag = publicHtml.match(/<input id="suWhatsappConsent"[^>]*>/)?.[0] || '';
-  assert.match(checkboxTag, /type="checkbox"/);
-  assert.doesNotMatch(checkboxTag, /\bchecked\b|\brequired\b/i);
-  assert.match(publicHtml, /market briefings, relevant account updates, and occasional promotional or referral messages on WhatsApp/i);
-  assert.match(publicHtml, /replying STOP/i);
-  assert.match(publicHtml, /signupWhatsAppConsentRequested=document\.getElementById\('suWhatsappConsent'\)\.checked/);
-  assert.match(publicHtml, /if\(signupWhatsAppConsentRequested\)[\s\S]*?\/api\/subscribe\/whatsapp\/opt-in/);
-  assert.match(publicHtml, /if\(verified\)\{[\s\S]*?signupWhatsAppConsentRequested[\s\S]*?subscribeFreeTier\(\{ signupFlow: true \}\)/);
+test('signup does not collect or silently enable WhatsApp briefing consent, while existing account settings remain', () => {
+  assert.doesNotMatch(publicHtml, /suWhatsappConsent|signupWhatsAppConsentRequested/);
+  assert.match(publicHtml, /verify your phone by OTP[\s\S]*?connect Telegram and explicitly enable weekday briefings/i);
   assert.match(publicHtml, /async function submitLogin\(/, 'existing login function remains available');
   assert.match(portalHtml, /\/api\/subscribe\/whatsapp\/consent/);
   assert.match(portalHtml, /updateWhatsAppConsent\('opt-in'\)/);
   assert.match(portalHtml, /updateWhatsAppConsent\('opt-out'\)/);
-  assert.match(portalHtml, /This choice does not change your subscription or access/);
+  assert.match(portalHtml, /essential payment and account security notifications are handled separately and may still be sent/i);
   for (const [filename, html] of [['stockflik-public.html', publicHtml], ['stockflik-portal.html', portalHtml]]) {
     for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
       if (/\bsrc\s*=/.test(match[1]) || /application\/ld\+json/i.test(match[1])) continue;

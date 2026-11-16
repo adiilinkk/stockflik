@@ -1,290 +1,103 @@
 # Stockflik Backend
 
-AI-powered Indian stock market insights delivered privately over Telegram, with the existing WhatsApp integration retained. Built with Node.js, Supabase, Google Gemini, and messaging APIs.
+Node.js service for Stockflik account management, payments, WhatsApp compatibility, and Telegram-first Indian pre-market briefings. Briefings are scheduled Monday through Friday at 8:15 AM Asia/Kolkata. NSE holidays are not detected.
 
----
+## Runtime and setup
 
-## What It Does
+- Node.js 20 or later
+- Supabase project; backend access uses a server-only `service_role` key
+- Groq API key for AI interpretation
+- 2Factor API key for production OTP delivery
+- Razorpay keys and plan IDs for paid checkout
+- Telegram bot token, username, and webhook secret for Telegram operation
+- WhatsApp credentials only if retained WhatsApp features are enabled
 
-- Sends daily AI-generated market summaries (NIFTY 50, top gainers/losers, sector trends) to opted-in Telegram chats every weekday at 8:15 AM IST
-- Handles subscriptions and payments via Razorpay
-- Responds to WhatsApp chat commands (STATUS, LATEST, STOP, HELP, etc.)
-- AI-powered chat replies for stock-related questions using Gemini
-
----
-
-## Prerequisites
-
-- Node.js v18 or higher
-- A [Supabase](https://supabase.com) project
-- A [Meta WhatsApp Business](https://developers.facebook.com/docs/whatsapp) app with a phone number
-- A [Google AI Studio](https://aistudio.google.com) API key (Gemini)
-- A [Razorpay](https://razorpay.com) account
-
----
-
-## Setup
-
-### 1. Install dependencies
+Install and run locally:
 
 ```bash
-cd stockflik-backend
 npm install
-```
-
-### 2. Set up environment variables
-
-Copy `.env.example` to `.env` and fill in all values:
-
-```bash
 cp .env.example .env
+# Fill server-side values in .env
+npm start
 ```
 
-| Variable | Where to get it |
+`PORT` is taken from the host environment (default 3000). `NODE_ENV` is not used for security gating; use `STOCKFLIK_STAGING=true` for the explicitly constrained staging mode.
+
+## Environment variables
+
+See `.env.example` for the full template. Important groups:
+
+| Purpose | Variables |
 |---|---|
-| `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/app/apikey) |
-| `WHATSAPP_TOKEN` | Meta App Dashboard → WhatsApp → API Setup → Temporary or Permanent Token |
-| `WHATSAPP_PHONE_NUMBER_ID` | Meta App Dashboard → WhatsApp → API Setup → Phone Number ID |
-| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Random webhook handshake token; set the same value in Meta and Railway |
-| `WHATSAPP_APP_SECRET` | Meta App Secret used to validate webhook request signatures |
-| `SUPABASE_URL` | Supabase project → Settings → API → Project URL |
-| `SUPABASE_KEY` | Supabase project → Settings → API → `service_role` key (not anon) |
-| `RAZORPAY_KEY_ID` | Razorpay Dashboard → Settings → API Keys |
-| `RAZORPAY_KEY_SECRET` | Razorpay Dashboard → Settings → API Keys |
-| `RAZORPAY_WEBHOOK_SECRET` | Razorpay Dashboard → Settings → Webhooks → Secret |
-| `ADMIN_PASSWORD` | Choose a strong password for the admin API |
-| `TEST_PHONE` | Your WhatsApp number in E.164 format, e.g. `919876543210` |
-| `PORT` | `3000` (default) |
+| Database | `SUPABASE_URL`, `SUPABASE_KEY` (service role; never browser-visible) |
+| AI | `GROQ_API_KEY` (model is currently hard-coded in `services/gemini.js`) |
+| OTP | `TWOFACTOR_API_KEY` (not needed in staging mode) |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`; optional `TELEGRAM_CHANNEL_ID` |
+| Admin | `ADMIN_PASSWORD` |
+| Payments | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, annual and monthly plan IDs and amounts, total count, trial days |
+| WhatsApp compatibility | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, optional `TEMPLATE_NAME` |
+| Host/staging | `PORT`, `STOCKFLIK_STAGING`, optional `STAGING_TEST_OTP` |
 
-### 3. Run the Supabase schema
+`GEMINI_API_KEY` and `NSE_API_KEY` are not used by the current application. `TEST_PHONE` is read only by the legacy `test.js` integration script, which can contact providers and send a WhatsApp message; do not use that script for routine tests.
 
-1. Go to your Supabase project → **SQL Editor**
-2. Open `supabase_schema.sql`
-3. Paste the entire contents and click **Run**
+## Database setup and migration order
 
-This creates the `subscribers`, `market_summaries`, `whatsapp_logs`, and `payments` tables with indexes, triggers, and RLS policies.
+The service does not apply migrations automatically. Review each SQL file and the target project before applying it. Use a synthetic-data staging project first.
 
-> **Important:** Use the `service_role` key in `SUPABASE_KEY` — it bypasses RLS so the backend has full access.
+For a fresh database, run `supabase_schema.sql`, then apply required feature migrations in this order:
 
-### 4. Configure WhatsApp Webhook
+1. `otp_signup_concurrency_migration.sql` — creates pending signup and OTP rate-limit storage and RPCs. Required by signup.
+2. `password_reset_otp_migration.sql` — password reset state, delivery queue, and RPCs.
+3. `whatsapp_consent_migration.sql` — required for consent-aware WhatsApp routes and sender eligibility.
+4. `telegram_delivery_migration.sql` — Telegram links, preferences, webhook deduplication, private delivery table, and core RPCs.
+5. `telegram_durable_retry_migration.sql` — adds persisted private payloads and retry RPCs; requires step 4.
+6. `referral_atomic_application_migration.sql` — atomic referral attribution and bonus update; requires the subscriber referral columns from the base schema.
+7. `telegram_channel_delivery_migration.sql` — optional independent public-channel table and retry RPCs; requires Telegram channel delivery to be enabled.
+8. `razorpay_webhook_durable_migration.sql` — durable webhook queue, retry leases, event-time subscription transitions, and admin metrics; apply after the base schema and before deploying this webhook worker.
+9. `razorpay_webhook_reliability_followup_migration.sql` — apply after step 8; terminalizes expired tenth-attempt leases and adds explicit transition outcomes plus payment event idempotency. It preserves existing payment rows.
 
-In the Meta App Dashboard:
+`staging_setup.sql` is a complete fresh, empty staging-database setup. Do not run it on an existing or production database. It includes the base schema, signup storage/concurrency, and RLS hardening; follow with password reset, WhatsApp consent, Telegram, retry, referral, optional channel, and Razorpay webhook migrations as listed above.
 
-1. Go to **WhatsApp → Configuration → Webhook**
-2. Set **Callback URL** to: `https://yourdomain.com/` (the webhook is mounted at the application root)
-3. Set **Verify Token** to the same value as `WHATSAPP_WEBHOOK_VERIFY_TOKEN` in Railway
-4. Subscribe to the **messages** webhook field
+The base schema enables RLS and leaves client roles without policies. Backend operations require the service-role key. If a project previously applied an older `supabase_schema.sql` containing `allow_all_*` policies, those policies must be removed before deployment; rerunning the current base schema drops them. Verify RLS policies and service-role grants manually in Supabase after migration. The application never applies migrations automatically. Review and apply SQL manually to the intended database.
 
-Set `WHATSAPP_WEBHOOK_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET` in the Railway service's Variables. Never place their values in source control or logs.
+## Product flows
 
-### WhatsApp consent and message policy
+- Signup: request OTP, verify OTP, receive an authenticated session, activate free access, then connect Telegram and explicitly opt into briefings.
+- Telegram account endpoints are authenticated. Link tokens are short-lived and one-use; connecting alone leaves briefing consent off.
+- Private Telegram delivery is per subscriber. Public-channel delivery is optional and uses separate records, idempotency, and retries. Set `TELEGRAM_CHANNEL_ID` only when the bot is a channel administrator with posting permission.
+- Razorpay subscription creation and verification require the signed-in subscriber session. Configure the Razorpay webhook at `/api/payment/webhook` with the matching webhook secret.
+- WhatsApp endpoints remain for existing consent-aware compatibility and transactional integrations. Explicit WhatsApp consent is required; a transactional or account label never bypasses opt-out. WhatsApp is not the daily briefing product path.
 
-All WhatsApp categories require explicit recorded consent that discloses briefings, relevant account updates, and occasional promotional/referral messages. Unknown consent is denied, and STOP suppresses every category; a transactional or account label never bypasses opt-out. New users may leave the signup checkbox unchecked. Existing users can manage consent in the account portal or reply START/STOP in WhatsApp.
+## Staging safety
 
-| Category | Current senders | Consent | Template and 24-hour window |
-|---|---|---|---|
-| Marketing/promotional | Referral and winback sequences; admin test message | Explicit opt-in whose wording specifically includes promotional/referral messages; STOP always suppresses | Use an approved marketing template outside the customer-service window. Current free-form messages have no window check and may be rejected by Meta outside the window. |
-| Daily briefing | Weekday morning summary | Explicit WhatsApp opt-in; eligible free, paid, or unexpired trial status | Uses the configured approved briefing template, including outside the window. Verify the configured template is approved in Meta before enabling production delivery. |
-| Transactional/payment | Payment failed/halted notices, trial warnings/conversion, admin payment link | Explicit WhatsApp opt-in; STOP always suppresses; payment processing itself is independent of message delivery | Use an approved utility template outside the window. Current senders use free-form text and do not track the last inbound message, so delivery outside the window is not guaranteed. |
-| Account/security | Signup welcome/onboarding; no separate WhatsApp login-security sender found | Explicit WhatsApp opt-in; STOP always suppresses | Use an approved authentication or utility template outside the window. The current welcome sender is free-form and is not window-aware. OTP verification currently uses the existing non-WhatsApp OTP provider. |
+Set `STOCKFLIK_STAGING=true` only with the staging Supabase URL hard-coded in `services/stagingMode.js`; startup fails if the URL differs. Staging returns a synthetic OTP and disables payment, WhatsApp, outbound Telegram, and all scheduled jobs. Keep only synthetic accounts in that database. This mode validates web/API flows but does not exercise real OTP delivery, payments, Telegram delivery, or cron execution.
 
-For local development, use [ngrok](https://ngrok.com):
-```bash
-ngrok http 3000
-# Use the https URL as your webhook callback
-```
+Do not enable the real providers in a test deployment until a separately approved, isolated test plan defines test accounts, provider credentials, and outbound recipients. The app does not configure Telegram webhooks or channel permissions for you.
 
-### 5. Configure Razorpay Webhook
+## Scheduling and reliability
 
-In the Razorpay Dashboard:
+The cron expression is `15 8 * * 1-5` in `Asia/Kolkata`. Multiple app instances may each wake the job; database uniqueness and leases suppress duplicate subscriber/channel sends. Each process still performs its own market-data and AI generation, and the in-memory admin login session and default rate-limit stores are not shared across instances. Use one app instance for the admin UI unless shared session/rate-limit storage is added.
 
-1. Go to **Settings → Webhooks → Add New Webhook**
-2. Set **Webhook URL** to: `https://yourdomain.com/api/webhook/razorpay`
-3. Select events: `payment.captured`, `payment.failed`
-4. Copy the **Secret** to `RAZORPAY_WEBHOOK_SECRET` in `.env`
+Private and channel definite delivery failures have bounded retries. Uncertain Telegram outcomes are not resent automatically to avoid duplicate messages. Razorpay webhooks are signature-checked and persisted under the unique provider event ID before acknowledgement. The database worker claims rows using leases, retries failures with exponential backoff, and recovers stale processing leases after restart. Authenticated `GET /api/admin/payment-health` exposes aggregate pending/failed counts, oldest pending event, old pending subscription claims, and last successful processing time without returning payloads.
 
----
+The existing Razorpay abstraction fetches individual subscriptions but does not enumerate provider subscriptions. For a `pending:<uuid>` claim older than 15 minutes, first search Razorpay Dashboard subscriptions by `notes.subscriber_id`. After verifying the provider ID, subscriber note, configured plan and status, an authenticated admin can use the Payment Health panel's **Verify and link pending claim** action (or `POST /api/admin/payment-reconcile/link-pending`). The server fetches that provider subscription again, revalidates owner and plan, compare-and-sets only the exact pending claim, and requeues matching failed webhook events. It never creates a replacement subscription or clears a claim. If no provider subscription exists, first confirm absence in Razorpay, then an authorized operator may call `public.release_pending_razorpay_claim_after_absence_check(subscriber_uuid, exact_pending_claim, true)` in the reviewed database procedure and record the verification/action in the support audit. The function requires a claim older than 15 minutes and an intact previous-binding snapshot; it will refuse older legacy claims without that snapshot, which require a separately reviewed manual investigation. If provider state is ambiguous, leave the claim reserved and escalate. The service still cannot automatically enumerate Razorpay subscriptions or determine provider absence.
 
-## Running the Server
+## Tests
+
+Run the mocked backend suite without provider or database credentials:
 
 ```bash
-# Production
-node server.js
-
-# Development (with auto-reload via nodemon)
-npm run dev
+node --test test/*.test.js
 ```
 
-The server starts on the port defined in `.env` (default: 3000).
+Do not use `node test.js` as a release test: it performs live integration checks and may send a WhatsApp message if `TEST_PHONE` is set. Avoid real production API/database configuration during test execution.
 
-**Cron jobs start automatically:**
-- Daily market summary → Mon–Fri at 3:45 PM IST
-- Expiry reminders → Daily at 10:00 AM IST
+## Public endpoints
 
----
+- `GET /health`
+- `POST /api/auth/request-otp`, `POST /api/auth/verify-otp`, `POST /api/auth/login`
+- `POST /api/payment/webhook` (Razorpay signed raw-body webhook; requires `x-razorpay-event-id`)
+- `POST /api/telegram/webhook` (Telegram secret-token authenticated webhook)
+- WhatsApp webhook is mounted at `/` for Meta verification and signed events.
 
-## Running Tests
-
-Make sure your `.env` is filled in and the Supabase schema has been applied, then:
-
-```bash
-node test.js
-```
-
-The test suite checks:
-1. All required environment variables are set
-2. Supabase connection and all tables exist
-3. NSE market data APIs return valid data
-4. Gemini generates a summary and chat reply
-5. WhatsApp message parsing works correctly
-6. The HTTP server starts and `/health` returns 200
-
-If `TEST_PHONE` is set in `.env`, a live WhatsApp message will be sent to that number.
-
----
-
-## API Reference
-
-### Subscribe
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/subscribe/create-order` | Create a Razorpay order |
-| POST | `/api/subscribe/verify-payment` | Verify payment and activate subscription |
-| GET | `/api/subscribe/status?phone=91XXXXXXXXXX` | Check subscription status |
-| POST | `/api/subscribe/unsubscribe` | Deactivate a subscription |
-
-**Create Order — Request Body:**
-```json
-{ "phone": "919876543210", "name": "Rahul Sharma", "plan": "monthly" }
-```
-
-Plans: `monthly` (₹99) or `annual` (₹999)
-
-### Admin (requires `x-admin-password` header)
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/admin/stats` | Platform statistics |
-| GET | `/api/admin/subscribers` | List all subscribers (paginated) |
-| POST | `/api/admin/trigger-summary` | Manually trigger the daily summary job |
-| POST | `/api/admin/broadcast` | Send a custom message to all active subscribers |
-| GET | `/api/admin/market-snapshot` | Live market data snapshot |
-| GET | `/api/admin/latest-summary` | Fetch the latest stored summary |
-
-**Broadcast — Request Body:**
-```json
-{ "message": "Your custom WhatsApp message here" }
-```
-
-### Webhooks
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/webhook/whatsapp` | Meta webhook verification |
-| POST | `/api/webhook/whatsapp` | Incoming WhatsApp messages & status updates |
-| POST | `/api/webhook/razorpay` | Razorpay payment events |
-
-### Health Check
-
-```
-GET /health
-```
-
----
-
-## WhatsApp Commands for Subscribers
-
-Subscribers can send these keywords to the WhatsApp number:
-
-| Command | Action |
-|---|---|
-| `HELP` | Show available commands |
-| `STATUS` | Check subscription status and days remaining |
-| `LATEST` | Get the latest market summary |
-| `RENEW` | Get a renewal link |
-| `STOP` / `UNSUBSCRIBE` | Deactivate subscription |
-| Any question | AI-powered stock market chat reply |
-
----
-
-## Project Structure
-
-```
-stockflik-backend/
-├── server.js              # Express app entry point, middleware, route mounting
-├── .env.example           # Environment variable template
-├── package.json
-├── supabase_schema.sql    # Full database schema — run once in Supabase SQL Editor
-├── test.js                # End-to-end test suite
-├── services/
-│   ├── db.js              # Supabase client and all database helper functions
-│   ├── marketData.js      # NSE market data fetching (NIFTY, gainers, sectors)
-│   ├── gemini.js          # Google Gemini AI — summary and chat generation
-│   └── whatsapp.js        # WhatsApp Business API — send messages, parse webhooks
-├── jobs/
-│   └── sendSummary.js     # Cron jobs — daily summary broadcast, expiry reminders
-└── routes/
-    ├── subscribe.js        # Subscription and payment routes
-    ├── admin.js            # Admin-only routes (password protected)
-    └── webhook.js          # WhatsApp and Razorpay webhook handlers
-```
-
----
-
-## Deployment
-
-### Railway / Render / Fly.io
-
-1. Push the `stockflik-backend/` folder to a GitHub repository
-2. Connect it to Railway/Render/Fly.io
-3. Add all environment variables from `.env` in the dashboard
-4. Deploy — the platform will run `node server.js`
-
-### Self-hosted (Ubuntu/VPS)
-
-```bash
-# Install Node.js 20
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt-get install -y nodejs
-
-# Install PM2 for process management
-npm install -g pm2
-
-# Clone/upload the project, then:
-cd stockflik-backend
-npm install
-cp .env.example .env   # fill in values
-pm2 start server.js --name stockflik
-pm2 save
-pm2 startup
-```
-
-### Nginx Reverse Proxy (optional)
-
-```nginx
-server {
-    listen 80;
-    server_name yourdomain.com;
-
-    location / {
-        proxy_pass http://localhost:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-
-Use Certbot for SSL: `sudo certbot --nginx -d yourdomain.com`
-
-## Telegram private delivery (staging rollout)
-
-Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` and `TELEGRAM_WEBHOOK_SECRET` in the hosting environment. Use a random `TELEGRAM_WEBHOOK_SECRET` of 32–256 letters, digits, underscores or hyphens. The webhook endpoint is `/api/telegram/webhook`; configure Telegram's `X-Telegram-Bot-Api-Secret-Token` with the same secret only during a separately approved rollout. Never commit or log these values.
-
-Apply `telegram_delivery_migration.sql` manually only after confirming the target Supabase project is staging and contains synthetic/test subscriber accounts. This implementation does not execute migrations or configure a live webhook. Account linking creates a short-lived hashed token, and connecting alone does not enable briefings; the user must explicitly enable them in the account portal or bot.
-
-In `STOCKFLIK_STAGING` mode Telegram outbound delivery and scheduled jobs are disabled. Use mocked API tests before any controlled staging delivery test. The summary scheduler remains weekdays at 8:15 AM Asia/Kolkata.
+All other account, payment, preference, and admin operations have route-level authentication as implemented in their routers. The browser pages are served from a fixed allowlist; backend source and migration files are not public static assets.

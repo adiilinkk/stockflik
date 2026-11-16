@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Stockflik — Live Stats</title>
-<meta name="description" content="Live platform stats for Stockflik — briefs delivered today, delivery rate, active subscribers.">
+<title>Stockflik — Telegram Briefing</title>
+<meta name="description" content="Stockflik weekday Telegram briefing schedule and account setup.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23E8A830'/><text y='.9em' font-size='70' x='15'>⬡</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,700&display=swap" rel="stylesheet">
 <style>
@@ -208,7 +208,7 @@ footer{
     <div class="logo-mark">⬡</div>
     <div>
       <span class="logo-name">Stockflik</span>
-      <span class="logo-sub">/ live stats</span>
+      <span class="logo-sub">/ Telegram briefing</span>
     </div>
   </div>
   <a class="home-link" href="/">← Back to site</a>
@@ -216,120 +216,51 @@ footer{
 
 <main>
   <section class="hero">
-    <div class="eyebrow">Transparency · Live data</div>
-    <h1>Stockflik in numbers</h1>
-    <p class="subtitle">A real-time look at how many traders we're waking up to the market — and how reliably we're getting it to them.</p>
+    <div class="eyebrow">Telegram briefing</div>
+    <h1>Market intelligence for your morning</h1>
+    <p class="subtitle">Stockflik briefings are scheduled for weekdays at 8:15 AM IST. Delivery history and execution metrics are not published on this page.</p>
   </section>
 
   <section class="stats-grid">
     <div class="stat">
-      <div class="stat-label">Briefs sent today</div>
-      <div class="stat-value gold loading" id="briefs-today">—</div>
-      <div class="stat-sub">since 00:00 IST</div>
+      <div class="stat-label">Delivery channel</div>
+      <div class="stat-value gold">Telegram</div>
+      <div class="stat-sub">Connect and explicitly opt in</div>
     </div>
     <div class="stat">
-      <div class="stat-label">Delivery rate</div>
-      <div class="stat-value green loading" id="delivery-rate">—</div>
-      <div class="stat-sub">rolling 7-day window</div>
+      <div class="stat-label">Schedule</div>
+      <div class="stat-value green">8:15 AM IST</div>
+      <div class="stat-sub">weekdays</div>
     </div>
     <div class="stat">
-      <div class="stat-label">Active subscribers</div>
-      <div class="stat-value loading" id="total-subs">—</div>
-      <div class="stat-sub">paid + trial</div>
+      <div class="stat-label">Telegram delivery rate</div>
+      <div class="stat-value">Not published</div>
+      <div class="stat-sub">No public metric available</div>
     </div>
     <div class="stat">
-      <div class="stat-label">Average delivery</div>
-      <div class="stat-value" id="avg-time">8:14 AM IST</div>
-      <div class="stat-sub">target: 8:15 AM IST</div>
+      <div class="stat-label">Subscriber count</div>
+      <div class="stat-value">Not published</div>
+      <div class="stat-sub">No public count available</div>
     </div>
     <div class="stat">
-      <div class="stat-label">Uptime</div>
-      <div class="stat-value" id="uptime">—</div>
-      <div class="stat-sub">last 30 days</div>
+      <div class="stat-label">NSE holiday schedule</div>
+      <div class="stat-value">Not supported</div>
+      <div class="stat-sub">Weekday schedule only</div>
     </div>
   </section>
 
   <div class="meta-row">
-    <div><span class="dot"></span><span id="status-line">Live · auto-refresh every 60s</span></div>
-    <div>Last updated: <span id="updated-at" class="mono">—</span></div>
+    <div><span class="dot"></span><span>Telegram-first weekday briefing</span></div>
   </div>
 
   <div class="cta-card">
-    <h2>Join the morning brief</h2>
-    <p>Get the same Nifty levels, sector picks, and global cues 1,000s of traders read every morning.</p>
-    <a class="cta-btn" href="/">Start free trial →</a>
+    <h2>Get the weekday briefing on Telegram</h2>
+    <p>Create an account, verify your phone by OTP, connect a private Telegram chat, and explicitly enable briefings in your account portal.</p>
+    <a class="cta-btn" href="/stockflik-public.html">Create an account</a>
   </div>
 </main>
 
 <footer>Stockflik · stockflik.com</footer>
-
-<script>
-(() => {
-  'use strict';
-
-  const API = (() => {
-    if (window.STOCKFLIK_API) return window.STOCKFLIK_API.replace(/\/$/, '');
-    if (location.origin && location.origin !== 'null' && location.protocol.startsWith('http')) {
-      return location.origin;
-    }
-    return 'http://localhost:3000';
-  })();
-
-  const els = {
-    briefsToday:  document.getElementById('briefs-today'),
-    deliveryRate: document.getElementById('delivery-rate'),
-    totalSubs:    document.getElementById('total-subs'),
-    avgTime:      document.getElementById('avg-time'),
-    uptime:       document.getElementById('uptime'),
-    updatedAt:    document.getElementById('updated-at'),
-    statusLine:   document.getElementById('status-line'),
-  };
-
-  function setStat(el, value) {
-    el.classList.remove('loading');
-    el.textContent = value;
-  }
-
-  function fmtNumber(n) {
-    if (n == null || isNaN(n)) return '—';
-    return new Intl.NumberFormat('en-IN').format(n);
-  }
-
-  function fmtTime(iso) {
-    const d = new Date(iso || Date.now());
-    return d.toLocaleTimeString('en-IN', {
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
-    });
-  }
-
-  async function refresh() {
-    try {
-      const res  = await fetch(API + '/api/stats/public', { cache: 'no-store' });
-      const json = await res.json();
-
-      if (!res.ok || json.success === false) {
-        els.statusLine.textContent = 'Could not load — retrying…';
-        return;
-      }
-
-      setStat(els.briefsToday,  fmtNumber(json.briefs_sent_today));
-      setStat(els.deliveryRate, (json.delivery_rate ?? 0) + '%');
-      setStat(els.totalSubs,    fmtNumber(json.total_subscribers));
-      setStat(els.avgTime,      json.avg_send_time || '8:14 AM IST');
-      setStat(els.uptime,       json.uptime || '99.1%');
-
-      els.updatedAt.textContent = fmtTime(json.updated_at);
-      els.statusLine.textContent = 'Live · auto-refresh every 60s';
-    } catch (err) {
-      console.error('stats fetch failed', err);
-      els.statusLine.textContent = 'Offline — will retry';
-    }
-  }
-
-  refresh();
-  setInterval(refresh, 60_000);
-})();
-</script>
 
 </body>
 </html>
